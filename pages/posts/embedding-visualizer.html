@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Next-Token Embedding Visualizer — model lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/post.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap post-header">
+    <a class="back-link" href="../index.html">&larr; back to all runs</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="post-hero">
+    <div class="post-meta-row">
+      <span>ckpt_0002</span>
+      <span>·</span>
+      <span>May 02, 2026</span>
+      <span>·</span>
+      <span>live demo</span>
+    </div>
+    <h1>Next-Token Embedding Visualizer</h1>
+    <p class="dek">A small next-token predictor trains live in the browser, and its learned embeddings get projected with PCA so semantic clusters become visible as training progresses.</p>
+    <div class="post-tags">
+      <span class="tag">#embeddings</span>
+      <span class="tag">#pca</span>
+      <span class="tag">#interactive</span>
+    </div>
+  </section>
+
+  <article class="post-body">
+    <h2>Overview</h2>
+    <p>The idea was to make embedding formation legible rather than abstract — instead of describing that "similar words end up near each other," the demo trains a tiny model in real time and lets you watch it happen on a 2D projection.</p>
+
+    <div class="stat-row">
+      <div class="stat-tile"><div class="v">57</div><div class="k">cluster separation (final)</div></div>
+      <div class="stat-tile"><div class="v">PCA</div><div class="k">projection method</div></div>
+      <div class="stat-tile"><div class="v">custom</div><div class="k">vocabulary support</div></div>
+    </div>
+
+    <h2>Approach</h2>
+    <ul>
+      <li>A minimal next-token prediction objective trains entirely client-side</li>
+      <li>Embeddings are projected to 2D with PCA after each training checkpoint</li>
+      <li>Users can supply their own vocabulary to see clustering behavior on custom text</li>
+    </ul>
+    <p>Watching clusters emerge step-by-step turned out to be a far more convincing explanation of "embeddings capture meaning" than any static plot, because the separation visibly grows out of nothing over the first few hundred steps.</p>
+
+    <h2>Results</h2>
+    <p>Cluster separation — the average distance between different semantic groups in projected space — climbed from 12 at initialization to 57 by the end of training, with the sharpest jump in the first third of the run as the model first learned coarse part-of-speech groupings before refining finer semantic ones.</p>
+
+    <div class="callout">The most useful debugging signal wasn't the final plot — it was the mid-training frames, where you could see which words the model was still confusing.</div>
+
+    <div class="post-nav">
+      <a href="../index.html">&larr; all runs</a>
+      <a href="#top">back to top ↑</a>
+    </div>
+  </article>
+</main>
+
+</body>
+</html>

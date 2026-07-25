@@ -1,0 +1,51 @@
+{
+  "site": {
+    "name": "model lab",
+    "owner": "Nitin",
+    "tagline": "notes, builds, and training runs from applied ML work",
+    "github": "https://github.com/YOUR-USERNAME/YOUR-REPO"
+  },
+  "categories": [
+    { "id": "nlp", "label": "NLP / Tokenization" },
+    { "id": "viz", "label": "Visualization" },
+    { "id": "concepts", "label": "Concept Labs" }
+  ],
+  "posts": [
+    {
+      "id": "multilingual-bpe-tokenizer",
+      "title": "Multilingual BPE Tokenizer — EN / HI / TE / PA",
+      "description": "A hand-tuned BPE tokenizer across four scripts, from a naive v1 build to a HuggingFace-backed v2 with per-language corpus weighting and a fertility-spread metric.",
+      "date": "2026-06-14",
+      "category": "nlp",
+      "tags": ["tokenization", "bpe", "huggingface", "indic-scripts"],
+      "status": "converged",
+      "metric_label": "fertility spread",
+      "metric_trend": [58, 51, 44, 39, 33, 29, 24, 21, 19, 18],
+      "path": "posts/multilingual-tokenizer.html"
+    },
+    {
+      "id": "embedding-visualizer",
+      "title": "Next-Token Embedding Visualizer",
+      "description": "An in-browser demo training a tiny next-token predictor live, then projecting the learned embeddings with PCA to watch semantic clusters emerge.",
+      "date": "2026-05-02",
+      "category": "viz",
+      "tags": ["embeddings", "pca", "interactive"],
+      "status": "live-demo",
+      "metric_label": "cluster separation",
+      "metric_trend": [12, 18, 22, 30, 34, 41, 47, 52, 55, 57],
+      "path": "posts/embedding-visualizer.html"
+    },
+    {
+      "id": "nn-concept-labs",
+      "title": "Neural Net Concept Labs",
+      "description": "Four small interactive labs teaching ReLU nonlinearity, linear collapse, word embeddings, and the generalization gap by letting you break things yourself.",
+      "date": "2026-03-20",
+      "category": "concepts",
+      "tags": ["relu", "generalization", "teaching-tool"],
+      "status": "experiment",
+      "metric_label": "labs shipped",
+      "metric_trend": [1, 1, 2, 2, 3, 3, 3, 4, 4, 4],
+      "path": "posts/_template.html"
+    }
+  ]
+}

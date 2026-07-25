@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>model lab</title>
+<meta name="description" content="Notes, builds, and training runs from applied ML work.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a href="index.html" class="brand">
+      <span class="dot">●</span>
+      <span class="name" id="site-name">model lab</span>
+      <span class="owner">/ <span id="site-owner">—</span></span>
+    </a>
+    <nav class="header-links">
+      <a href="#grid">runs</a>
+      <a id="gh-link" href="#" target="_blank" rel="noopener">github</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="hero-eyebrow">status: training</p>
+      <h1>a running log of what I've built and broken<span class="cursor">&nbsp;</span></h1>
+      <p class="lede" id="site-tagline">Notes, builds, and training runs from applied ML work.</p>
+      <div class="hero-stats">
+        <div class="stat">
+          <div class="num" id="stat-posts">0</div>
+          <div class="label">logged runs</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stat-cats">0</div>
+          <div class="label">active tracks</div>
+        </div>
+        <div class="stat">
+          <div class="num" id="stat-latest">—</div>
+          <div class="label">latest checkpoint</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="controls">
+      <div class="search-box">
+        <input id="search" type="text" placeholder="search runs, tags, techniques..." autocomplete="off">
+      </div>
+      <div class="filter-pills" id="filter-pills"></div>
+    </div>
+
+    <div class="grid" id="grid">
+      <div class="empty-state" style="grid-column: 1 / -1;">
+        <span class="big">loading runs…</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap" style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; width:100%;">
+    <span>built with plain HTML/CSS/JS — no framework, no build step</span>
+    <span>add a post: edit <a href="config.json">config.json</a>, drop the HTML in <a href="posts/">/posts</a></span>
+  </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multilingual BPE Tokenizer — model lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/post.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap post-header">
+    <a class="back-link" href="../index.html">&larr; back to all runs</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="post-hero">
+    <div class="post-meta-row">
+      <span>ckpt_0001</span>
+      <span>·</span>
+      <span>Jun 14, 2026</span>
+      <span>·</span>
+      <span>converged</span>
+    </div>
+    <h1>Multilingual BPE Tokenizer — EN / HI / TE / PA</h1>
+    <p class="dek">A tokenizer trained across four scripts at once, taken from a naive hand-rolled v1 through to a HuggingFace-backed v2 with per-language corpus weighting.</p>
+    <div class="post-tags">
+      <span class="tag">#tokenization</span>
+      <span class="tag">#bpe</span>
+      <span class="tag">#huggingface</span>
+      <span class="tag">#indic-scripts</span>
+    </div>
+  </section>
+
+  <article class="post-body">
+    <h2>Overview</h2>
+    <p>The goal was a single BPE vocabulary that tokenizes English, Hindi, Telugu, and Punjabi efficiently, without any one language dominating the merge table. Mixed-script corpora tend to starve the lower-resource languages of merges, so fertility (tokens per word) blows up for Telugu and Punjabi if you train naively on a pooled corpus.</p>
+
+    <div class="stat-row">
+      <div class="stat-tile"><div class="v">20,044</div><div class="k">v2 eval score</div></div>
+      <div class="stat-tile"><div class="v">4</div><div class="k">scripts covered</div></div>
+      <div class="stat-tile"><div class="v">18</div><div class="k">fertility spread (v2)</div></div>
+    </div>
+
+    <h2>Approach</h2>
+    <p>v1 was a hand-rolled BPE implementation trained on a pooled corpus with no per-language balancing — useful for understanding merge mechanics, but it hit a fertility ceiling fast.</p>
+    <p>v2 moved to a HuggingFace tokenizer with a Metaspace pretokenizer and NFKC normalization, and fixed the imbalance directly by weighting the training corpus per language:</p>
+    <ul>
+      <li>English — weight 3 (largest raw corpus, lowest weight)</li>
+      <li>Hindi — weight 4</li>
+      <li>Punjabi — weight 5</li>
+      <li>Telugu — weight 6 (smallest raw corpus, highest weight)</li>
+    </ul>
+    <p>A corpus cleaning pipeline stripped noise ahead of training, and special tokens plus ZWJ/ZWNJ handling were added explicitly so Indic conjuncts didn't get mangled at merge time.</p>
+
+    <h2>Code</h2>
+    <pre><code>from tokenizers import Tokenizer, models, pre_tokenizers, normalizers, trainers
+
+tokenizer = Tokenizer(models.BPE(unk_token="[UNK]"))
+tokenizer.normalizer = normalizers.NFKC()
+tokenizer.pre_tokenizer = pre_tokenizers.Metaspace()
+
+trainer = trainers.BpeTrainer(
+    vocab_size=32000,
+    special_tokens=["[UNK]", "[PAD]", "[BOS]", "[EOS]", "\u200d", "\u200c"],
+)
+
+# corpus iterator applies per-language weights: EN=3, HI=4, PA=5, TE=6
+tokenizer.train_from_iterator(weighted_corpus_iterator(), trainer=trainer)</code></pre>
+
+    <h2>Results</h2>
+    <p>The fertility-spread metric — the gap between the highest and lowest fertility across the four languages — dropped from 58 in early v1 runs to 18 by the final v2 configuration, meaning token efficiency became far more even across scripts rather than favoring English.</p>
+
+    <div class="callout">Corpus weighting mattered more than vocabulary size. Bumping vocab size alone barely moved fertility spread — rebalancing which language's merges got prioritized during training is what closed the gap.</div>
+
+    <p class="muted">A toggleable in-browser demo of this tokenizer, along with the full README and vocabulary analysis, lives in the project repo.</p>
+
+    <div class="post-nav">
+      <a href="../index.html">&larr; all runs</a>
+      <a href="#top">back to top ↑</a>
+    </div>
+  </article>
+</main>
+
+</body>
+</html>
