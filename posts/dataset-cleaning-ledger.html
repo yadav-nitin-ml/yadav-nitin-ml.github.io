@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhāratīya-40B — Session 4 Cleaning Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15120E; --ink-2:#1D1912;
+    --parchment:#F1E9D8; --parchment-dim:#C9BFA8;
+    --saffron:#C98A2C; --saffron-dim:#8C6220;
+    --verdigris:#3B7D6E; --rust:#A8433C;
+    --slate:#4B4438; --slate-2:#6B6152;
+    --radius:3px; --sidebar-w:216px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--ink);color:var(--parchment);font-family:'IBM Plex Sans',sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  h1,h2,h3,h4{font-family:'Fraunces',serif;font-weight:600;margin:0;letter-spacing:-0.01em;}
+  code,.mono{font-family:'IBM Plex Mono',monospace;}
+  ::selection{background:var(--saffron);color:var(--ink);}
+  a{color:var(--saffron);}
+  textarea{font-family:'IBM Plex Mono',monospace;background:var(--ink);color:var(--parchment);border:1px solid var(--slate);border-radius:var(--radius);padding:10px;font-size:12.5px;width:100%;resize:vertical;}
+  select{font-family:'IBM Plex Sans',sans-serif;background:var(--ink);color:var(--parchment);border:1px solid var(--slate);border-radius:var(--radius);padding:6px 10px;font-size:12.5px;}
+
+  /* ---------- left sidebar nav ---------- */
+  .sidenav{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-w);background:rgba(21,18,14,0.98);border-right:1px solid var(--slate);padding:22px 14px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;z-index:50;}
+  .sidenav .brand{font-family:'Fraunces',serif;font-size:16px;color:var(--saffron);margin-bottom:22px;line-height:1.3;padding:0 6px;}
+  .nav-btn{font-family:'IBM Plex Mono',monospace;font-size:12px;background:transparent;border:1px solid transparent;color:var(--parchment-dim);padding:11px 14px;border-radius:var(--radius);cursor:pointer;text-align:left;width:100%;}
+  .nav-btn.active{background:var(--saffron);color:var(--ink);font-weight:600;}
+  .nav-btn:hover:not(.active){border-color:var(--slate);}
+  .content-wrap{margin-left:var(--sidebar-w);}
+  @media(max-width:860px){
+    .sidenav{position:static;width:100%;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--slate);align-items:center;}
+    .sidenav .brand{margin-bottom:0;white-space:nowrap;}
+    .content-wrap{margin-left:0;}
+  }
+
+  .page{display:none;}
+  .page.active{display:block;}
+
+  /* ---------- masthead ---------- */
+  .masthead{padding:44px 32px 30px;border-bottom:1px solid var(--slate);background:radial-gradient(ellipse 900px 300px at 15% -10%, rgba(201,138,44,0.16), transparent), var(--ink);}
+  .masthead-inner{max-width:1180px;margin:0 auto;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--saffron);margin-bottom:14px;}
+  .masthead h1{font-size:clamp(26px,3.6vw,40px);color:var(--parchment);max-width:820px;}
+  .masthead p.sub{color:var(--parchment-dim);max-width:680px;margin-top:14px;font-size:15px;}
+  .hero-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--slate);border:1px solid var(--slate);margin-top:30px;}
+  .hero-stat{background:var(--ink);padding:18px 16px;}
+  .hero-stat .num{font-family:'Fraunces',serif;font-size:28px;color:var(--saffron);font-weight:600;}
+  .hero-stat .label{font-size:11.5px;color:var(--parchment-dim);margin-top:4px;}
+
+  /* ---------- shared section wrapper ---------- */
+  .section{max-width:1180px;margin:0 auto;padding:40px 32px;}
+  .section-title{display:flex;align-items:baseline;gap:12px;margin-bottom:20px;}
+  .section-title .tag{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--slate-2);letter-spacing:0.1em;}
+  .section-title h2{font-size:21px;color:var(--parchment);}
+  .section-desc{color:var(--parchment-dim);font-size:14px;max-width:760px;margin-bottom:24px;}
+
+  /* ---------- strategy cards ---------- */
+  .strategy-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+  .strategy-card{border:1px solid var(--slate);background:var(--ink-2);padding:18px;border-radius:var(--radius);cursor:pointer;transition:border-color .15s ease, transform .15s ease;}
+  .strategy-card:hover{border-color:var(--saffron-dim);transform:translateY(-1px);}
+  .strategy-card .idx{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--saffron);}
+  .strategy-card h3{font-size:16px;margin-top:6px;color:var(--parchment);}
+  .strategy-card .desc{font-size:12.5px;color:var(--parchment-dim);margin-top:6px;line-height:1.45;}
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+  .chip{font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:3px 8px;border:1px solid var(--slate);border-radius:20px;color:var(--parchment-dim);}
+  .chip.token{border-color:var(--saffron-dim);color:var(--saffron);}
+
+  .other-card{border:1px dashed var(--slate-2);background:var(--ink-2);padding:18px;border-radius:var(--radius);}
+  .other-card h3{font-size:15px;color:var(--parchment);}
+  .other-card .desc{font-size:12.5px;color:var(--parchment-dim);margin-top:8px;line-height:1.5;}
+  .other-card .why{font-size:11.5px;color:var(--saffron);margin-top:10px;}
+  .proposed-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--slate-2);letter-spacing:0.08em;text-transform:uppercase;}
+
+  /* ---------- dataset tabs (reused in 2 pages) ---------- */
+  .ds-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .ds-tab{font-family:'IBM Plex Mono',monospace;font-size:12.5px;padding:9px 16px;border:1px solid var(--slate);background:transparent;color:var(--parchment-dim);cursor:pointer;border-radius:var(--radius);}
+  .ds-tab.active{background:var(--saffron);border-color:var(--saffron);color:var(--ink);font-weight:600;}
+  .ds-tab.custom-tab{border-style:dashed;}
+  .ds-meta{font-size:12px;color:var(--slate-2);margin-bottom:14px;}
+
+  .why-picked{border:1px solid var(--saffron-dim);background:rgba(201,138,44,0.06);border-radius:var(--radius);padding:16px 18px;margin-bottom:18px;font-size:13px;color:var(--parchment-dim);line-height:1.6;}
+  .why-picked b{color:var(--saffron);}
+
+  .composite-explainer{border:1px solid var(--slate);background:var(--ink-2);border-radius:var(--radius);padding:22px;margin-bottom:28px;}
+  .composite-explainer h3{font-size:16px;color:var(--parchment);margin-bottom:10px;}
+  .composite-explainer p{font-size:13.5px;color:var(--parchment-dim);line-height:1.65;margin:0 0 12px;}
+  .composite-explainer p:last-child{margin-bottom:0;}
+
+  .raw-panel{border:1px solid var(--slate);background:var(--ink-2);border-radius:var(--radius);padding:18px 20px;}
+  .raw-panel pre{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--parchment);white-space:pre-wrap;word-break:break-word;margin:0;line-height:1.7;}
+  mark.flag{background:rgba(168,67,60,0.28);color:#F0C9C6;border-bottom:1px dashed var(--rust);padding:0 1px;cursor:help;}
+  mark.flag.ok{background:rgba(59,125,110,0.28);color:#BFE3D9;border-bottom:1px dashed var(--verdigris);}
+  .legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;font-size:11.5px;color:var(--parchment-dim);}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .dot.rust{background:var(--rust);} .dot.verdigris{background:var(--verdigris);}
+
+  /* ---------- pipeline rail + stage lab ---------- */
+  .pipeline-layout{display:grid;grid-template-columns:260px 1fr;gap:24px;}
+  @media(max-width:860px){.pipeline-layout{grid-template-columns:1fr;}}
+  .rail{display:flex;flex-direction:column;gap:6px;}
+  .rail-btn{text-align:left;background:var(--ink-2);border:1px solid var(--slate);color:var(--parchment-dim);padding:12px 14px;border-radius:var(--radius);cursor:pointer;font-size:13px;font-family:'IBM Plex Sans',sans-serif;}
+  .rail-btn .n{font-family:'IBM Plex Mono',monospace;color:var(--saffron);font-size:11px;margin-right:6px;}
+  .rail-btn.active{border-color:var(--saffron);background:#241C10;color:var(--parchment);}
+
+  .stage-lab{border:1px solid var(--slate);background:var(--ink-2);border-radius:var(--radius);padding:22px;min-height:420px;}
+  .stage-lab h3{font-size:18px;color:var(--parchment);}
+  .stage-lab .why{font-size:13px;color:var(--parchment-dim);margin-top:8px;max-width:680px;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;align-items:center;}
+  .controls label{font-size:12px;color:var(--parchment-dim);display:flex;align-items:center;gap:6px;}
+  .toggle{position:relative;width:38px;height:20px;background:var(--slate);border-radius:20px;cursor:pointer;flex-shrink:0;}
+  .toggle.on{background:var(--verdigris);}
+  .toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:var(--parchment);border-radius:50%;transition:left .15s;}
+  .toggle.on::after{left:20px;}
+  .slider-wrap{display:flex;align-items:center;gap:8px;}
+  input[type=range]{accent-color:var(--saffron);}
+  .btn{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--saffron);color:var(--ink);border:none;padding:8px 14px;border-radius:var(--radius);cursor:pointer;font-weight:600;}
+  .btn.ghost{background:transparent;border:1px solid var(--slate);color:var(--parchment-dim);}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;}
+  @media(max-width:700px){.compare{grid-template-columns:1fr;}}
+  .compare-col h4{font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:var(--slate-2);margin-bottom:8px;}
+  .compare-col.before h4{color:var(--rust);} .compare-col.after h4{color:var(--verdigris);}
+  .compare-box{border:1px solid var(--slate);background:var(--ink);padding:14px;border-radius:var(--radius);font-family:'IBM Plex Mono',monospace;font-size:12px;white-space:pre-wrap;word-break:break-word;min-height:80px;line-height:1.6;}
+  .diff-del{background:rgba(168,67,60,0.38);color:#F5D2CF;text-decoration:line-through;text-decoration-color:var(--rust);text-decoration-thickness:1.5px;border-radius:2px;}
+  .diff-add{background:rgba(59,125,110,0.38);color:#D6F0E8;border-radius:2px;}
+  .diff-legend{display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--parchment-dim);}
+  .diff-legend span{display:inline-flex;align-items:center;gap:5px;}
+  .diff-legend .swatch{width:10px;height:10px;border-radius:2px;display:inline-block;}
+  .diff-legend .swatch.del{background:var(--rust);} .diff-legend .swatch.add{background:var(--verdigris);}
+  .log-list{margin-top:14px;list-style:none;padding:0;display:flex;flex-direction:column;gap:6px;}
+  .log-list li{font-size:12.5px;color:var(--parchment-dim);padding-left:16px;position:relative;}
+  .log-list li::before{content:'—';position:absolute;left:0;color:var(--saffron);}
+  .rule-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12.5px;}
+  .rule-table th,.rule-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--slate);}
+  .rule-table th{color:var(--slate-2);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;}
+  .pass{color:var(--verdigris);font-weight:600;} .fail{color:var(--rust);font-weight:600;}
+  .verdict-badge{display:inline-block;padding:6px 14px;border-radius:20px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;margin-top:12px;}
+  .verdict-badge.keep{background:rgba(59,125,110,0.22);color:#BFE3D9;border:1px solid var(--verdigris);}
+  .verdict-badge.drop{background:rgba(168,67,60,0.22);color:#F0C9C6;border:1px solid var(--rust);}
+  .callout{border:1px solid var(--saffron-dim);background:rgba(201,138,44,0.08);padding:12px 14px;border-radius:var(--radius);margin-top:14px;font-size:12px;color:var(--parchment-dim);}
+  .token-callout{border:1px solid var(--verdigris);background:rgba(59,125,110,0.08);padding:14px 16px;border-radius:var(--radius);margin-top:16px;}
+  .token-callout .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--verdigris);margin-bottom:8px;}
+  .token-callout .toks{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;}
+  .token-callout .tok{font-family:'IBM Plex Mono',monospace;background:var(--ink);border:1px solid var(--verdigris);color:#BFE3D9;padding:6px 12px;border-radius:var(--radius);font-size:13px;}
+  .token-callout p{font-size:12px;color:var(--parchment-dim);margin:8px 0 0;line-height:1.6;}
+
+  .stamp{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--saffron-dim);background:rgba(201,138,44,0.08);padding:10px 14px;border-radius:var(--radius);margin-top:16px;font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--parchment-dim);}
+  .stamp .seal{width:28px;height:28px;border-radius:50%;border:2px solid var(--saffron);display:flex;align-items:center;justify-content:center;color:var(--saffron);font-family:'Fraunces',serif;font-weight:700;font-size:13px;flex-shrink:0;}
+
+  /* ---------- custom data panel ---------- */
+  .custom-panel{border:1px solid var(--saffron-dim);background:var(--ink-2);border-radius:var(--radius);padding:20px;margin-bottom:20px;}
+  .custom-panel h4{font-size:14px;color:var(--parchment);margin-bottom:6px;}
+  .custom-panel .hint{font-size:12px;color:var(--parchment-dim);margin-bottom:14px;}
+  .custom-field{margin-bottom:14px;}
+  .custom-field label{display:block;font-size:11.5px;color:var(--slate-2);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:6px;}
+  .custom-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px;}
+
+  /* ---------- chunk table (quality stage + stats) ---------- */
+  .chunk-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:12.5px;}
+  .chunk-table th,.chunk-table td{text-align:left;padding:10px;border-bottom:1px solid var(--slate);vertical-align:top;}
+  .chunk-table th{color:var(--slate-2);font-weight:500;font-size:11px;text-transform:uppercase;}
+  .chunk-preview{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--parchment-dim);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .fate-pill{font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:3px 8px;border-radius:12px;display:inline-block;}
+  .fate-pill.kept{background:rgba(59,125,110,0.22);color:#BFE3D9;}
+  .fate-pill.dup{background:rgba(107,97,82,0.35);color:var(--parchment-dim);}
+  .fate-pill.quality{background:rgba(168,67,60,0.22);color:#F0C9C6;}
+  .fate-pill.contam{background:rgba(168,67,60,0.35);color:#F0C9C6;}
+
+  /* ---------- stats ---------- */
+  .stats-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;}
+  .stats-table th,.stats-table td{padding:12px 14px;border-bottom:1px solid var(--slate);text-align:left;}
+  .stats-table th{font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:var(--slate-2);font-weight:500;}
+  .stats-table td.num{font-family:'IBM Plex Mono',monospace;}
+  .stats-table tr.clickable{cursor:pointer;}
+  .stats-table tr.clickable:hover{background:rgba(201,138,44,0.05);}
+  .bar-cell{width:150px;} .bar-track{height:8px;background:var(--slate);border-radius:4px;overflow:hidden;} .bar-fill{height:100%;background:var(--verdigris);}
+  .detail-row td{background:var(--ink);padding:0;border-bottom:1px solid var(--slate);}
+  .detail-row .inner{padding:16px 14px;}
+
+  .checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px;}
+  .check-item{border:1px solid var(--slate);background:var(--ink-2);padding:16px;border-radius:var(--radius);}
+  .check-item .metric{font-family:'IBM Plex Mono',monospace;font-size:20px;color:var(--saffron);}
+  .check-item .metric-label{font-size:12px;color:var(--parchment-dim);margin-top:4px;}
+  .check-item .why{font-size:11.5px;color:var(--slate-2);margin-top:8px;line-height:1.5;}
+
+  .composition-bar{display:flex;height:34px;border-radius:4px;overflow:hidden;border:1px solid var(--slate);margin-top:10px;}
+  .composition-seg{display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink);font-weight:600;}
+  .composition-legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--parchment-dim);}
+
+  /* ---------- cost accordion ---------- */
+  .cost-anchor{border:1px solid var(--saffron-dim);background:rgba(201,138,44,0.06);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px;font-size:13px;color:var(--parchment-dim);line-height:1.65;}
+  .cost-anchor b{color:var(--saffron);}
+  .cost-accordion{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+  .cost-row{border:1px solid var(--slate);background:var(--ink-2);border-radius:var(--radius);overflow:hidden;}
+  .cost-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;}
+  .cost-head .left{display:flex;align-items:center;gap:12px;}
+  .cost-head .n{font-family:'IBM Plex Mono',monospace;color:var(--saffron);font-size:12px;}
+  .cost-head h4{font-size:14.5px;color:var(--parchment);}
+  .cost-head .arrow{color:var(--slate-2);transition:transform .15s;}
+  .cost-row.open .arrow{transform:rotate(90deg);}
+  .cost-body{display:none;padding:0 16px 18px;}
+  .cost-row.open .cost-body{display:block;}
+  .cost-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px;}
+  @media(max-width:700px){.cost-grid{grid-template-columns:1fr;}}
+  .cost-block{background:var(--ink);border:1px solid var(--slate);border-radius:var(--radius);padding:12px 14px;}
+  .cost-block .label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--slate-2);margin-bottom:6px;}
+  .cost-block.risk .label{color:var(--rust);} .cost-block.benefit .label{color:var(--verdigris);} .cost-block.money .label{color:var(--saffron);}
+  .cost-block p{font-size:12.5px;color:var(--parchment-dim);margin:0;line-height:1.55;}
+  .pattern-note{margin-top:10px;font-size:11.5px;color:var(--slate-2);border-left:2px solid var(--slate-2);padding-left:10px;line-height:1.5;}
+
+  .license-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px;}
+  .license-table th,.license-table td{padding:9px 10px;border-bottom:1px solid var(--slate);text-align:left;}
+  .license-table th{color:var(--slate-2);font-size:11px;text-transform:uppercase;}
+  .status-ok{color:var(--verdigris);} .status-warn{color:var(--saffron);} .status-block{color:var(--rust);}
+
+  .removal-bar{display:flex;height:26px;border-radius:4px;overflow:hidden;margin-top:6px;}
+  .removal-seg{display:flex;align-items:center;justify-content:center;font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:600;}
+
+  footer{padding:30px 32px 50px;text-align:center;color:var(--slate-2);font-size:12px;border-top:1px solid var(--slate);margin-top:20px;}
+</style>
+</head>
+<body>
+
+<nav class="sidenav">
+  <span class="brand">Bhāratīya-40B<br>Cleaning Ledger</span>
+  <button class="nav-btn" data-page="overview">Overview</button>
+  <button class="nav-btn" data-page="datasets">Datasets</button>
+  <button class="nav-btn" data-page="lab">Cleaning Workbench</button>
+  <button class="nav-btn" data-page="stats">Final Statistics</button>
+</nav>
+
+<div class="content-wrap">
+
+<!-- ================= PAGE 1: OVERVIEW ================= -->
+<div class="page" id="page-overview">
+  <div class="masthead">
+    <div class="masthead-inner">
+      <div class="eyebrow">Bhāratīya-40B · Data Foundry</div>
+      <h1>Session 4 Cleaning Ledger</h1>
+      <p class="sub">Nine cleaning strategies, four source datasets combined into one composite corpus. Use the sidebar to move between the strategy inventory, the datasets, the Cleaning Workbench, and the final statistics.</p>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="num">9</div><div class="label">cleaning strategies (Sections 3–11)</div></div>
+        <div class="hero-stat"><div class="num">24</div><div class="label">named sub-strategies inside them</div></div>
+        <div class="hero-stat"><div class="num">4</div><div class="label">source datasets combined</div></div>
+        <div class="hero-stat"><div class="num">~50M</div><div class="label">token demo pack target</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">01</span><h2>How many strategies, and what are they</h2></div>
+    <p class="section-desc">
+      Sections 3 through 11 name nine distinct cleaning strategies. If you counted eight, you likely folded
+      "deduplication at scale" into "deduplication" itself — sections 6–7 are genuinely one mechanism discussed at two
+      levels, so that's a reasonable read too. Click a card to jump to its live demo in the Cleaning Workbench.
+    </p>
+    <div class="strategy-grid" id="strategy-grid"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">02</span><h2>What else belongs in this picture</h2></div>
+    <p class="section-desc">
+      Session 4's nine strategies cover getting from raw bytes to a trustworthy shard. They don't cover everything a real
+      pretraining pipeline needs. Here's what I'd add, and why each one catches something the nine above structurally can't.
+    </p>
+    <div class="strategy-grid" id="other-grid"></div>
+  </div>
+</div>
+
+<!-- ================= PAGE 2: DATASETS ================= -->
+<div class="page" id="page-datasets">
+  <div class="section" style="padding-top:40px;">
+    <div class="section-title"><span class="tag">03</span><h2>One composite corpus, built from four datasets</h2></div>
+    <div class="composite-explainer">
+      <h3>This isn't four separate datasets — it's one dataset made by combining four</h3>
+      <p>None of FineWeb-Edu, Sangraha, The Stack, or OpenWebMath is used as-is. Each is sampled down to a specific token
+      budget and mixed together into a single training corpus, in the proportions shown below. That mixing decision —
+      not any one source dataset — is what actually determines what Bhāratīya-40B is good at.</p>
+      <p><b>Why a composition instead of just crawling the web:</b> left alone, raw internet text is overwhelmingly
+      English — Indic languages typically make up a small fraction of a percent of an unfiltered Common Crawl snapshot,
+      code and agentic/tool-use data don't occur in web text in anything like the density a coding model needs, and math
+      notation gets stripped by most generic web filters by default. A model trained on "the internet, proportionally"
+      would default to English-centric, weak-Indic, mediocre-at-code — the same shape every English-majority model takes
+      by default. The project's stated goal is a <i>decisive edge</i> on Indic languages, coding, and agentic tasks —
+      and that has to be engineered into the mix on purpose, not left for scale to produce on its own.</p>
+      <p>Concretely: Tier-1 Indic (18%) + Tier-2/3 Indic (6%) + India-context English (7%) is <b>31% of the token budget
+      deliberately allocated to India-relevant content</b> — many multiples of what raw web composition would ever give
+      you. Code (20%) and Agentic/tool data (5%) are sized for the coding/agentic edge specifically. English/Web (28%)
+      and Math/STEM (10%) hold the general-capability floor the benchmarks demand. This dashboard's 4 datasets stand in
+      for a subset of those buckets — the demo pack mirrors these ratios on purpose, so gaps show up now rather than
+      after an 18T-token commitment.</p>
+    </div>
+    <div class="composition-bar" id="composition-bar-datasets"></div>
+    <div class="composition-legend" id="composition-legend-datasets"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">04</span><h2>Raw samples, one per source dataset</h2></div>
+    <p class="section-desc">
+      Each raw sample was hand-assembled to carry the exact defects Session 4 describes catching — hover a highlighted
+      span to see what it is.
+    </p>
+    <div class="ds-tabs" id="ds-tabs-datasets"></div>
+    <div class="ds-meta" id="ds-meta-datasets"></div>
+    <div class="why-picked" id="why-picked"></div>
+    <div class="raw-panel"><pre id="raw-display"></pre></div>
+    <div class="legend">
+      <span><span class="dot rust"></span> defect — will be caught by a cleaning stage</span>
+      <span><span class="dot verdigris"></span> legitimate content — must survive cleaning</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PAGE 3: CLEANING WORKBENCH ================= -->
+<div class="page" id="page-lab">
+  <div class="section" style="padding-top:40px;">
+    <div class="section-title"><span class="tag">05</span><h2>Cleaning Workbench</h2></div>
+    <p class="section-desc">Pick a dataset and a stage, both right here — every transform runs for real. Bring your own text with the "+ Custom data" tab.</p>
+    <div class="ds-tabs" id="ds-tabs-lab"></div>
+    <div class="ds-meta" id="ds-meta-lab" style="margin-bottom:16px;"></div>
+
+    <div class="custom-panel" id="custom-panel" style="display:none;">
+      <h4>Paste your own sample</h4>
+      <div class="hint">Runs through the exact same stages as the four built-in datasets. Add a near-duplicate variant too if you want to test the Deduplication stage.</div>
+      <div class="custom-field">
+        <label>Sample text</label>
+        <textarea id="custom-raw" rows="6" placeholder="Paste or type a sample document here..."></textarea>
+      </div>
+      <div class="custom-field">
+        <label>Near-duplicate variant (optional — used by the Deduplication stage)</label>
+        <textarea id="custom-dup" rows="3" placeholder="Optional: a reworded near-copy of the sample above..."></textarea>
+      </div>
+      <div class="custom-row">
+        <label style="font-size:12px;color:var(--parchment-dim);">Content type:
+          <select id="custom-content-type">
+            <option value="prose">Prose (web / Indic / math text)</option>
+            <option value="code">Code</option>
+          </select>
+        </label>
+        <button class="btn" id="custom-apply-btn">Apply and run stages</button>
+      </div>
+    </div>
+
+    <div class="pipeline-layout">
+      <div class="rail" id="stage-rail"></div>
+      <div class="stage-lab" id="stage-lab"></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">06</span><h2>Run the full pipeline</h2></div>
+    <p class="section-desc">Apply all nine stages in sequence, chunk by chunk, to the selected dataset and watch the token-survival funnel.</p>
+    <button class="btn" id="run-full-btn">Run full pipeline on selected dataset</button>
+    <div id="funnel-output" style="margin-top:20px;"></div>
+  </div>
+</div>
+
+<!-- ================= PAGE 4: FINAL STATISTICS ================= -->
+<div class="page" id="page-stats">
+  <div class="section" style="padding-top:40px;">
+    <div class="section-title"><span class="tag">07</span><h2>Final statistics — what to check before training</h2></div>
+    <p class="section-desc">
+      Click any dataset row to see exactly which chunks survived and why. Survival is per-chunk, not per-document — a
+      dataset showing 0% would mean every single chunk failed, itself a red flag worth investigating, not a normal outcome.
+    </p>
+    <table class="stats-table" id="final-stats-table"></table>
+
+    <h3 style="margin-top:36px;font-size:15px;color:var(--parchment-dim);font-weight:500;">Removal cause, per dataset</h3>
+    <p class="section-desc" style="margin-top:8px;">What actually removed tokens — duplicate chunks, quality-filter drops, or contamination hits.</p>
+    <div id="removal-causes"></div>
+
+    <h3 style="margin-top:36px;font-size:15px;color:var(--parchment-dim);font-weight:500;">Demo-pack composition (locked-mix proportions, among these 4 buckets)</h3>
+    <div class="composition-bar" id="composition-bar"></div>
+    <div class="composition-legend" id="composition-legend"></div>
+
+    <h3 style="margin-top:36px;font-size:15px;color:var(--parchment-dim);font-weight:500;">Pre-training readiness checklist</h3>
+    <div class="checklist" id="checklist"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">08</span><h2>What it costs to skip a stage</h2></div>
+    <p class="section-desc">Click a row to expand it. What happens if you skip each strategy, the compute cost, the quality/trust cost, and a rough dollar translation.</p>
+    <div class="cost-anchor" id="cost-anchor"></div>
+    <div class="cost-accordion" id="cost-accordion"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title"><span class="tag">09</span><h2>License & access compliance</h2></div>
+    <p class="section-desc">A stat that matters before training as much as any quality number: can you actually use what you cleaned?</p>
+    <table class="license-table" id="license-table"></table>
+  </div>
+</div>
+
+<footer>Bhāratīya-40B demo pack · Session 4 cleaning ledger · all transforms run client-side, nothing leaves this page.</footer>
+
+</div><!-- /content-wrap -->
+
+<script>
+/* =====================================================================
+   DATA
+===================================================================== */
+const STANDARD_TOKENS = { user: '<|user|>', assistant: '<|assistant|>' };
+
+const STRATEGIES = [
+  {id:'normalize', n:1, name:'Text Normalization', short:'Puts every document into one canonical byte/character form before anything else touches it.',
+   subs:['Unicode NFC normalization','Strip noise control chars (ZWSP, BOM, bidi overrides)','Preserve Indic joiners (ZWJ/ZWNJ)','Unescape HTML entities','Collapse whitespace runs']},
+  {id:'ghosttag', n:2, name:'Ghost-Tag Unification', short:'Rewrites four incompatible literal conversation-marker formats into one canonical special-token format.',
+   subs:['Detect literal markers ([USER], <user>, ### Instruction:)','Rewrite to standard tokens <|user|> / <|assistant|>']},
+  {id:'quality', n:3, name:'Quality Filtering', short:'Two-layer keep/drop decision: cheap heuristic rules, then a trained educational-value classifier.',
+   subs:['Heuristic: avg word length','Heuristic: symbol-to-word ratio','Heuristic: line-ending punctuation','Heuristic: duplicate-line ratio','Heuristic: stop-word presence','Classifier: distilled quality score','Content/script-aware thresholds']},
+  {id:'dedup', n:4, name:'Deduplication (mechanism)', short:'Finds near-duplicates, not just exact copies, using shingling + MinHash + LSH.',
+   subs:['Shingling (overlapping word spans)','MinHash signatures','Locality-sensitive hashing (banding)']},
+  {id:'dedup-scale', n:5, name:'Deduplication at Scale', short:'Local per-shard dedup is necessary but insufficient — duplication is global.',
+   subs:['Local per-shard pass','Central global merge on one large-memory machine']},
+  {id:'langid', n:6, name:'Language ID & Validation', short:'Detects the language of every document at runtime instead of trusting its folder path.',
+   subs:['Runtime script/language detection','Code-switched document handling','Catch silent mislabeling bugs']},
+  {id:'pii', n:7, name:'PII Removal', short:'Two-layer scrub: regex for structured identifiers, ML/NER for personal names.',
+   subs:['Regex layer: emails/phones/IPs','ML layer: personal names','Precision/recall tuning for Indic name false positives']},
+  {id:'decontam', n:8, name:'Decontamination', short:'Keeps evaluation sets honest by fingerprinting them and scanning every shard for overlap.',
+   subs:['Fingerprint eval sets','Scan shards for overlap','Remove contaminated spans','Plant canary strings']},
+  {id:'manifest', n:9, name:'Reproducibility & Manifest', short:'Deterministic content-hash IDs plus a provenance record on every shard.',
+   subs:['Deterministic content-hash IDs','Per-shard provenance manifest','License-based gating']}
+];
+
+const OTHER_STRATEGIES = [
+  {name:'Content-Type-Aware Quality Rules', desc:'A single prose-shaped rule set (avg word length, lines ending in punctuation, stop-words) will wrongly penalize code and math the same way English-tuned rules wrongly penalize Indic. This showed up directly while building this dashboard \u2014 see the Quality Filtering stage.', why:'Same bias mechanism as Section 5, one axis wider: content type, not just language.'},
+  {name:'Toxicity & Safety Filtering', desc:'A document can pass every heuristic and classifier here and still be hateful, violent, or unsafe \u2014 quality and safety are different axes entirely.', why:'None of the 9 strategies screen for this at all.'},
+  {name:'License & Copyright Compliance Scan', desc:'Dataset-level license (CC-BY, gated, NC-SA) doesn\u2019t guarantee every document inside is actually covered \u2014 a permissively-licensed repo can still contain a pasted GPL snippet or copyrighted lyrics.', why:'The manifest records a license field, but nothing here verifies it document-by-document.'},
+  {name:'Paraphrase-Level Decontamination', desc:'Exact-substring fingerprint matching (Section 10) misses a benchmark question that\u2019s been reworded. Embedding-similarity search against eval sets catches near-miss contamination too.', why:'Cheap to add on top of the existing fingerprint scan, closes an obvious gap.'},
+  {name:'Answer/Fact Correctness Verification', desc:'A math solution or code snippet can be clean, unique, and well-formatted, and simply be wrong. Execution-based checks (run the code, verify the math) catch a defect no text-level filter can see.', why:'Especially relevant for the Math/STEM and Code buckets specifically.'},
+  {name:'Post-Hoc Memorization Audit', desc:'Even a properly deduplicated corpus can still get memorized if a fact repeats across many differently-worded documents. A post-training audit \u2014 prompting the model and checking for verbatim long-span recall \u2014 catches what dedup structurally cannot.', why:'Especially important for small, high-repetition Tier-2/3 languages.'}
+];
+
+/* Field-pattern based cost estimates. These are order-of-magnitude, illustrative
+   estimates grounded in general published pretraining-pipeline patterns and a
+   back-of-envelope compute-cost anchor computed below -- NOT measured figures
+   from this specific project, and not a substitute for real profiling. */
+const STAGE_COST = [
+  {id:'normalize', title:'Text Normalization',
+   risk:'Every zero-width/BOM/control character that survives becomes a wasted vocabulary slot, and the model quietly learns to predict garbage byte fragments as if they were language.',
+   compute:'Mostly a tokenizer-fertility problem, not a raw token-count problem: unnormalized noise inflates how many tokens it takes to encode the same real text. A 1-3% fertility inflation on a multilingual corpus is a plausible ballpark for a pipeline with no normalization stage at all.',
+   quality:'Model outputs stray artifacts; degraded generation quality that is subtle but persistent, and permanent once vocab slots are burned.',
+   benefit:'Clean vocabulary, correct fertility numbers, no wasted embedding capacity.',
+   money:'~1% fertility inflation ≈ ~1% more compute to encode the same information ≈ roughly $60K–$80K at this project\u2019s scale (see anchor above) — on the low end of the nine stages, but compounds every time the corpus is reused.',
+   pattern:'This is one of the more consistently-reported findings across published tokenizer/data-quality writeups: multilingual and script-diverse corpora are disproportionately hurt by weak normalization, because non-Latin scripts are far more likely to contain the invisible-character noise a Latin-only cleaner misses.'},
+  {id:'ghosttag', title:'Ghost-Tag Unification',
+   risk:'The model learns two competing ideas of what a conversation looks like: the literal markers absorbed during pretraining, and the real special tokens introduced at SFT. They fight.',
+   compute:'Not a pretraining-token cost — SFT/instruction-tuning is typically a small slice of total project compute (often quoted in the low single-digit percent of a pretraining run). The cost shows up as needing more SFT steps, or more RLHF/DPO correction, to override a bad prior.',
+   quality:'Degraded instruction-following reliability and format consistency at inference — the kind of defect that shows up in user-facing behavior, not in a benchmark number.',
+   benefit:'One canonical format, faster and more stable SFT convergence, and a corpus that already matches this project\u2019s standard tokens.',
+   money:'If it forces roughly 20–50% more SFT iterations to reach the same instruction-following quality, and SFT is ~2–4% of total project compute, that\u2019s on the order of $25K–$75K in avoidable recompute — plus a harder-to-price cost in shipped product quality.',
+   pattern:'A known failure mode in any pipeline that pools conversation data from multiple sources without a single canonical format decided up front — the fix is cheap at cleaning time and expensive to undo after pretraining has already happened.'},
+  {id:'quality', title:'Quality Filtering',
+   risk:'Low-value or spam-like text dilutes signal-per-token \u2014 and, if the rule set is naively prose-only and English-tuned, it silently discards genuinely good non-English or non-prose text instead.',
+   compute:'The single largest compute lever of any stage here, because the total token budget is fixed at 18T either way: every low-information token trained on is a token that could have carried new signal.',
+   quality:'Either lower capability per compute dollar (filter too permissive) or a starved Indic/code bucket (filter biased) — both failure modes are live and toggleable in this dashboard.',
+   benefit:'Higher effective compute-to-capability ratio, and — if content/script-aware — no language or content type unfairly punished.',
+   money:'A 5–10% miscalibration in either direction (too loose or wrongly rejecting good text) is a defensible illustrative range for this stage \u2014 roughly $300K–$760K of the ~$6–8M compute anchor spent on the wrong mix of tokens.',
+   pattern:'This is the stage where the dashboard\u2019s own bug lived: an ASCII-only symbol-ratio check silently rejects any non-Latin script, regardless of actual quality. That specific failure mode — English-tuned heuristics applied uniformly — is common enough in the field that it\u2019s worth treating as a default risk, not an edge case.'},
+  {id:'dedup', title:'Deduplication (mechanism)',
+   risk:'Near-duplicate documents (reposts, boilerplate, lightly-edited copies) inflate the effective epoch count on that specific content without anyone deciding that on purpose.',
+   compute:'Direct: every duplicate token trained on is a token that could have carried new information, within the same fixed 18T budget.',
+   quality:'Elevated memorization/regurgitation risk on whatever got duplicated, and a corpus that looks larger than its real information content.',
+   benefit:'Higher information density per token trained on, and a token budget that reflects real coverage rather than repetition.',
+   money:'Raw web-scale corpora commonly carry high single-digit to low double-digit percent near-duplication before any dedup pass. Taking ~8-10% as an illustrative mid-range: roughly $500K–$760K of compute spent on redundant content instead of new signal.',
+   pattern:'One of the best-documented effects in large-scale pretraining work: near-duplicate content is consistently found at meaningful rates in any web-scale crawl, and its main cost is measured in memorization risk more than raw capability loss.'},
+  {id:'dedup-scale', title:'Deduplication at Scale',
+   risk:'Local per-shard dedup looks clean by construction — each shard only ever compares against itself — while duplication across shard boundaries persists entirely undetected.',
+   compute:'Same wasted-compute cost as mechanism-level dedup, but silently undetected and therefore impossible to budget for in advance — you don\u2019t know the number until you run the global pass.',
+   quality:'False confidence: quality metrics report "deduplicated" when the corpus demonstrably isn\u2019t, corpus-wide — worse than not measuring at all, because it looks measured.',
+   benefit:'A true corpus-wide dedup guarantee and quality metrics you can actually trust when reporting them.',
+   money:'Hard to price in isolation since it\u2019s the same token-level cost as mechanism-level dedup, but undiscovered — the real cost is usually the emergency re-clean once someone finds cross-shard duplication late, which tends to cost more in schedule delay than in raw compute.',
+   pattern:'Distributed data pipelines that parallelize cleaning across workers/shards without a final global merge are a common source of this exact gap — it\u2019s an easy thing to skip under schedule pressure because each shard genuinely does look clean in isolation.'},
+  {id:'langid', title:'Language ID & Validation',
+   risk:'Trusting a folder path over runtime detection lets mislabeled documents corrupt per-language token budgets and fertility calculations silently.',
+   compute:'Indirect but structural: this project\u2019s 204,800-slot vocabulary is allocated per language tier. Miscounted per-language totals mean that allocation is optimized for the wrong distribution.',
+   quality:'Degraded fertility and capability for the real target languages, disproportionate to how small the underlying bug looks.',
+   benefit:'Token budgets and fertility numbers that reflect what the corpus actually contains.',
+   money:'The Tier-1 Indic bucket alone is ~3.24T tokens across roughly 11 languages, ~$110K of compute per language slice at this project\u2019s scale. A silent mislabeling bug that corrupts even half of one language\u2019s effective budget is on the order of $50K–$60K of misallocated compute for that language alone — before counting the capability shortfall a launch would actually be judged on.',
+   pattern:'Silent fallback behavior (a bug that "works" without erroring) is disproportionately dangerous precisely because nothing alerts anyone — this is a general software-engineering pattern, not specific to language pipelines, but pipelines with many similar-looking language codes are an easy place for it to hide.'},
+  {id:'pii', title:'PII Removal',
+   risk:'Personal data — emails, phone numbers, names — gets memorized and can be regurgitated verbatim at inference.',
+   compute:'Minimal direct compute cost — this is the one stage whose cost is almost entirely downstream, not FLOPs.',
+   quality:'No capability impact, but real legal and reputational exposure: privacy complaints, right-to-be-forgotten requests, potential model recalls.',
+   benefit:'A corpus that\u2019s actually safe to ship, without expensive post-hoc redaction or takedown cycles.',
+   money:'The compute cost of running this stage is negligible. The tail-risk cost of skipping it isn\u2019t compute-shaped at all — a single privacy complaint, regulatory inquiry, or forced model recall can run into six or seven figures in legal and engineering response cost, dwarfing anything on this list.',
+   pattern:'The precision/recall tension this dashboard shows (an Indic name that\u2019s also a common word) is a completely general problem for any name-detection layer, not specific to Indic languages — it just shows up more visibly there because Western-name-trained NER models have less exposure to the naming patterns.'},
+  {id:'decontam', title:'Decontamination',
+   risk:'Contaminated benchmark data inflates evaluation scores dishonestly — you end up optimizing against a number that isn\u2019t real.',
+   compute:'No direct token cost, but the indirect cost is potentially the largest of any stage here: every downstream decision (data-mix changes, ablations, "did this help?") built on a contaminated eval number can misdirect a much larger amount of compute than the contamination itself touched.',
+   quality:'False confidence at every checkpoint; compute spent chasing a benchmark score that doesn\u2019t reflect real capability.',
+   benefit:'Numbers you can actually make real training decisions on.',
+   money:'If a contaminated eval number leads a team to repeat or misjudge a whole compute-ladder stage — this project\u2019s own S2 tier is ~4% of total compute, S3 ~15% — that\u2019s $240K–$900K+ potentially spent chasing (or discarding) the wrong signal. The contamination itself costs nothing directly; the decisions made on top of it are where the money goes.',
+   pattern:'This is arguably the most consequential stage to skip precisely because its cost is invisible until much later — a contaminated eval doesn\u2019t look wrong, it looks like good news, which is exactly what makes it dangerous to act on.'},
+  {id:'manifest', title:'Reproducibility & Manifest',
+   risk:'Without deterministic IDs and per-shard provenance, you can\u2019t reproduce a corpus build, audit where a shard came from, or prove license compliance after the fact.',
+   compute:'Indirect: debugging a data-quality defect in an already-trained 40B model without provenance is a blind search, not a targeted fix.',
+   quality:'No effect on a given model\u2019s capability, but existential risk to the ability to trust, audit, or publish the corpus at all.',
+   benefit:'An auditable, reproducible, publishable corpus, and fast root-cause on any downstream defect.',
+   money:'A multi-week blind investigation by a senior ML engineer (roughly 80–160 hours at a fully-loaded $150–250/hr) is $15K–$40K in labor alone — before counting any recompute, and before counting the schedule delay cost, which on a capital-intensive multi-million-dollar run is often the largest hidden cost of all.',
+   pattern:'Reproducibility debt behaves like technical debt everywhere else: cheap to avoid up front, and the bill — usually paid in engineer-hours and schedule slip rather than a clean invoice — comes due at the worst possible time, mid-investigation into something that\u2019s already gone wrong.'}
+];
+
+const BENCHMARK_FINGERPRINTS = {
+  web: "A store has 120 apples. If 45% of them are sold, how many apples remain unsold in the store?",
+  math: "Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?",
+  indic: null, code: null
+};
+
+const DATASETS = {
+  web: {
+    label: 'FineWeb-Edu', meta: 'English/Web bucket · Latin script · claimed 28% of the locked mix',
+    proportion: 0.28, contentType: 'prose',
+    whyPicked: 'Classifier-scored for educational quality rather than raw web breadth, and it ships pre-cut <code>sample-10BT</code> configs \u2014 the cheapest reliable token source in the whole mix, and the highest quality-floor for the English/Web bucket specifically.',
+    license: {name:'ODC-By', gated:false, commercialSafe:true},
+    raw: "\uFEFFThe Indian economy grew at 7.2% in FY24, according to the Ministry of Statistics &amp; Programme Implementation. Contact the press office at press.office@mospi.gov.in or call +91-11-2338-4501 for the full report.\n\nThe Indian economy grew at 7.2% in FY24, according to the Ministry of Statistics &amp; Programme Implementation. Contact the press office at press.office@mospi.gov.in or call +91-11-2338-4501 for the full report.\n\n[USER] Can you summarize this report for me?\n[ASSISTANT] Sure \u2014 GDP growth was driven mainly by services and manufacturing.\n\nQuestion: A store has 120 apples. If 45%\u200B of them are sold, how many apples remain\u202E unsold in the store?\n\nThis figure reflects a &#39;robust&#39; recovery, said the official spokesperson.&nbsp;",
+    dup: "The Indian economy grew at 7.2% in FY24, per the Ministry of Statistics and Programme Implementation. Reach the press desk at press.office@mospi.gov.in or dial +91-11-2338-4501 for the complete report."
+  },
+  indic: {
+    label: 'Sangraha (Hindi)', meta: 'Tier-1 Indic bucket · Devanagari script · claimed folder: assamese_verified/',
+    proportion: 0.18, contentType: 'prose',
+    whyPicked: 'The only Indic source with an explicit human/heuristic <b>verified</b> split, not just a quality-scored crawl \u2014 matching the project\u2019s own verified-vs-synthetic honesty principle. Weighted highest (55%) in the Tier-1 Indic bucket for exactly that reason.',
+    license: {name:'CC-BY-4.0', gated:false, commercialSafe:true},
+    raw: "\uFEFF\u092D\u093E\u0930\u0924 \u0938\u0930\u0915\u093E\u0930 \u0928\u0947 \u0928\u0908 \u0936\u093F\u0915\u094D\u0937\u093E \u0928\u0940\u0924\u093F \u0915\u0947 \u0924\u0939\u0924 \u0921\u093F\u091C\u093F\u091F\u0932 \u0932\u0930\u094D\u0928\u093F\u0902\u0917 \u0915\u094B \u092C\u0922\u093C\u093E\u0935\u093E \u0926\u093F\u092F\u093E \u0939\u0948\u0964 \u092F\u0939 \u0928\u093F\u0930\u094D\u200D\u0923\u092F \u091B\u093E\u0924\u094D\u0930\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u092B\u093E\u092F\u0926\u0947\u092E\u0902\u0926 \u0939\u0948\u0964\n\nRaj, \u0915\u094D\u092F\u093E \u0906\u092A \u0915\u0932 \u0915\u0940 meeting \u0915\u0947 \u092C\u093E\u0930\u0947 \u092E\u0947\u0902 \u092C\u0924\u093E \u0938\u0915\u0924\u0947 \u0939\u0948\u0902? Sure, \u092E\u0948\u0902 \u0906\u092A\u0915\u094B schedule \u092D\u0947\u091C \u0926\u0947\u0924\u093E \u0939\u0942\u0902\u0964\n\n\u092D\u093E\u0930\u0924 \u0938\u0930\u0915\u093E\u0930 \u0928\u0947 \u0928\u0908 \u0936\u093F\u0915\u094D\u0937\u093E \u0928\u0940\u0924\u093F \u0915\u0947 \u0924\u0939\u0924 \u0921\u093F\u091C\u093F\u091F\u0932 \u0932\u0930\u094D\u0928\u093F\u0902\u0917 \u0915\u094B \u092C\u0922\u093C\u093E\u0935\u093E \u0926\u093F\u092F\u093E \u0939\u0948\u0964 \u092F\u0939 \u0928\u093F\u0930\u094D\u200D\u0923\u092F \u091B\u093E\u0924\u094D\u0930\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u092B\u093E\u092F\u0926\u0947\u092E\u0902\u0926 \u0939\u0948\u0964",
+    dup: "\u092D\u093E\u0930\u0924 \u0938\u0930\u0915\u093E\u0930 \u0928\u0947 \u0928\u0908 \u0936\u093F\u0915\u094D\u0937\u093E \u0928\u0940\u0924\u093F \u0915\u0947 \u0924\u0939\u0924 \u0921\u093F\u091C\u093F\u091F\u0932 \u0932\u0930\u094D\u0928\u093F\u0902\u0917 \u0915\u094B \u092C\u0922\u093C\u093E\u0935\u093E \u0926\u093F\u092F\u093E \u0917\u092F\u093E \u0939\u0948\u0964 \u092F\u0939 \u092B\u0948\u0938\u0932\u093E \u091B\u093E\u0924\u094D\u0930\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u0932\u093E\u092D\u0926\u093E\u092F\u0915 \u0939\u0948\u0964"
+  },
+  code: {
+    label: 'The Stack (Python)', meta: 'Code bucket · claimed 20% of the locked mix',
+    proportion: 0.20, contentType: 'code',
+    whyPicked: 'The largest deduplicated multi-language code corpus with real per-repo license tracking \u2014 matters directly if this model has any commercial path, since code licensing is far less forgiving than prose licensing.',
+    license: {name:'Per-repo license', gated:true, commercialSafe:'depends on repo'},
+    raw: "def calculate_gst(amount, rate=18):\n    # Calculate GST amount\n    gst = amount * (rate / 100)\n    return round(gst, 2)\n\ndef calculate_gst(amount, rate=18):\n    # Compute the applicable GST\n    gst = amount * (rate / 100)\n    return round(gst, 2)\n\nAPI_KEY = \"sk-live-4f9a1c2b8e7d4a3b9c0d1e2f3a4b5c6d\"\nDB_HOST = \"192.168.1.42\"\nADMIN_EMAIL = \"ops@example-billing.co.in\"",
+    dup: "def calculate_gst(amount, rate=18):\n    # GST calc helper, ported from billing v1\n    gst = amount * (rate / 100)\n    return round(gst, 2)"
+  },
+  math: {
+    label: 'OpenWebMath', meta: 'Math/STEM bucket · LaTeX-annotated prose · claimed 10% of the locked mix',
+    proportion: 0.10, contentType: 'prose',
+    whyPicked: 'The only large-scale open math corpus that was independently re-confirmed rather than cited secondhand \u2014 preserves LaTeX notation from CommonCrawl instead of stripping it, which most generic web-quality filters do by default.',
+    license: {name:'ODC-By', gated:false, commercialSafe:true},
+    raw: "Solve for x: $$2x + 5 = 17$$ Subtracting 5 from both sides gives $$2x = 12$$, so $$x = 6$$.&nbsp;\n\nQuestion: Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?\n\nSolve for x: $$2x + 5 = 17$$ Subtracting 5 from both sides gives $$2x = 12$$, so $$x = 6$$.&nbsp;",
+    dup: "To solve $$2x + 5 = 17$$, subtract 5 from each side to get $$2x = 12$$, then divide by 2 so $$x = 6$$."
+  }
+};
+
+let customState = { label:'Custom data', meta:'User-provided sample', proportion:null, contentType:'prose', whyPicked:'You provided this sample directly \u2014 it isn\u2019t part of the locked demo-pack mix or final statistics, but runs through the same nine stages.', license:{name:'n/a',gated:false,commercialSafe:'n/a'}, raw:'', dup:'' };
+function getDataset(id){ return id==='custom' ? customState : DATASETS[id]; }
+
+/* =====================================================================
+   HELPERS
+===================================================================== */
+function simpleHash(str){ let h = 0x811c9dc5; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return Math.abs(h); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function tokenCount(s){ return (s.match(/\S+/g)||[]).length; }
+function splitChunks(text){ return text.split(/\n{2,}/).map(c=>c.trim()).filter(Boolean); }
+
+/* Word-level diff: red-strikethrough for removed tokens in the "before" box,
+   green highlight for added/changed tokens in the "after" box. Whitespace-only
+   differences (e.g. collapsed double spaces) are treated as equal so the diff
+   stays focused on meaningful content changes. */
+function renderDiffPair(before, after){
+  const tokenize = s => s.match(/\s+|[^\s]+/g) || [];
+  const a = tokenize(before), b = tokenize(after);
+  if(a.length * b.length > 400000){
+    // safety cap for very long custom pastes -- fall back to plain text
+    return {beforeHtml: esc(before), afterHtml: esc(after)};
+  }
+  const eq = (x,y) => (/^\s+$/.test(x) && /^\s+$/.test(y)) ? true : x===y;
+  const n=a.length, m=b.length;
+  const dp = Array.from({length:n+1}, ()=> new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--){ for(let j=m-1;j>=0;j--){ dp[i][j] = eq(a[i],b[j]) ? dp[i+1][j+1]+1 : Math.max(dp[i+1][j], dp[i][j+1]); } }
+  let i=0, j=0; const ops=[];
+  while(i<n && j<m){
+    if(eq(a[i],b[j])){ ops.push({t:'eq', va:a[i], vb:b[j]}); i++; j++; }
+    else if(dp[i+1][j] >= dp[i][j+1]){ ops.push({t:'del', va:a[i]}); i++; }
+    else { ops.push({t:'add', vb:b[j]}); j++; }
+  }
+  while(i<n){ ops.push({t:'del', va:a[i]}); i++; }
+  while(j<m){ ops.push({t:'add', vb:b[j]}); j++; }
+  let beforeHtml='', afterHtml='';
+  ops.forEach(op=>{
+    if(op.t==='eq'){ beforeHtml += esc(op.va); afterHtml += esc(op.vb); }
+    else if(op.t==='del'){ beforeHtml += `<span class="diff-del">${esc(op.va)}</span>`; }
+    else if(op.t==='add'){ afterHtml += `<span class="diff-add">${esc(op.vb)}</span>`; }
+  });
+  return {beforeHtml, afterHtml};
+}
+const DIFF_LEGEND = `<div class="diff-legend"><span><span class="swatch del"></span>removed</span><span><span class="swatch add"></span>added / changed</span></div>`;
+
+/* =====================================================================
+   STAGE LOGIC
+===================================================================== */
+function stageNormalize(text){
+  let out = text, log = [];
+  if(out.charCodeAt(0)===0xFEFF){ out = out.slice(1); log.push('Removed byte-order mark (U+FEFF) at document start.'); }
+  const noiseRe = /[\u200B\u202A-\u202E\u2066-\u2069]/g;
+  const noiseHits = out.match(noiseRe)||[];
+  out = out.replace(noiseRe,'');
+  if(noiseHits.length) log.push(`Stripped ${noiseHits.length} noise control character(s) — zero-width space / bidi override.`);
+  const joiners = (text.match(/[\u200C\u200D]/g)||[]).length;
+  if(joiners) log.push(`Preserved ${joiners} legitimate Indic joiner(s) (ZWJ/ZWNJ) — NOT stripped.`);
+  const entityMap = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'",'&nbsp;':' '};
+  let entCount = 0;
+  out = out.replace(/&amp;|&lt;|&gt;|&quot;|&#39;|&nbsp;/g, m=>{ entCount++; return entityMap[m]; });
+  if(entCount) log.push(`Unescaped ${entCount} HTML entit${entCount===1?'y':'ies'}.`);
+  out = out.normalize('NFC');
+  const before = out.length;
+  out = out.replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n');
+  if(out.length !== before) log.push('Collapsed extra whitespace runs.');
+  if(!log.length) log.push('No normalization defects found in this sample.');
+  return {out, log, noiseCount: (noiseHits.length + (text.charCodeAt(0)===0xFEFF?1:0)), entCount};
+}
+
+function stageGhostTag(text){
+  let out = text, count = 0, log = [];
+  const patterns = [
+    {re:/\[USER\]/gi, tok:STANDARD_TOKENS.user}, {re:/\[ASSISTANT\]/gi, tok:STANDARD_TOKENS.assistant},
+    {re:/<user>/gi, tok:STANDARD_TOKENS.user}, {re:/<assistant>/gi, tok:STANDARD_TOKENS.assistant},
+    {re:/###\s*Instruction:/gi, tok:STANDARD_TOKENS.user}, {re:/###\s*Response:/gi, tok:STANDARD_TOKENS.assistant}
+  ];
+  patterns.forEach(p=>{ const m = out.match(p.re); if(m){ count += m.length; out = out.replace(p.re, p.tok); } });
+  log.push(count ? `Unified ${count} literal conversation marker(s) into the standard ${STANDARD_TOKENS.user} / ${STANDARD_TOKENS.assistant} tokens.` : 'No literal conversation markers found in this sample.');
+  return {out, log, count};
+}
+
+function stageQuality(text, contentType, forceEnglish){
+  const words = (text.match(/\S+/g)||[]);
+  const symbolRe = forceEnglish ? /[^\w\s]/g : /[^\p{L}\p{N}\s]/gu;
+  const symbolRatio = (text.match(symbolRe)||[]).length / (text.length||1);
+  const avgWordLen = words.reduce((a,w)=>a+w.length,0)/(words.length||1);
+  const lines = text.split('\n').filter(Boolean);
+  const dupLineRatio = 1 - new Set(lines).size/(lines.length||1);
+  const punctEndRatio = lines.filter(l=>/[.!?\u0964\u0965]\W*$/.test(l.trim())).length/(lines.length||1);
+  const stopwordsEn = ['the','a','is','and','of','to','in','on','with','for'];
+  const stopwordsBi = [...stopwordsEn,'\u0939\u0948','\u0915\u0947','\u0915\u093E','\u0915\u0940','\u092E\u0947\u0902','\u0915\u094B','\u0938\u0947','\u0914\u0930'];
+  const stopwordList = forceEnglish ? stopwordsEn : stopwordsBi;
+  const stopwordRatio = words.filter(w=>stopwordList.includes(w.toLowerCase())).length/(words.length||1);
+
+  const rules = [];
+  if(contentType === 'code'){
+    rules.push({name:'Average token length', value:avgWordLen.toFixed(2), pass: avgWordLen>1.0, threshold:'> 1.0 (code-aware)'});
+    rules.push({name:'Symbol-to-char ratio', value:symbolRatio.toFixed(2), pass: symbolRatio<0.5, threshold:'< 0.50 (code-aware)'});
+    rules.push({name:'Duplicate-line ratio', value:(dupLineRatio*100).toFixed(0)+'%', pass: dupLineRatio<0.4, threshold:'< 40%'});
+  } else {
+    rules.push({name:'Average word length', value:avgWordLen.toFixed(2), pass: forceEnglish ? avgWordLen>=3.0 : avgWordLen>=1.2, threshold: forceEnglish?'\u2265 3.0 (English default)':'\u2265 1.2 (content-adaptive)'});
+    rules.push({name:'Symbol-to-word ratio', value:symbolRatio.toFixed(2), pass: symbolRatio<0.4, threshold: (forceEnglish?'< 0.40 (ASCII \\w — the bug)':'< 0.40 (Unicode-aware)')});
+    rules.push({name:'Lines ending in punctuation', value:(punctEndRatio*100).toFixed(0)+'%', pass: punctEndRatio>0.3, threshold:'> 30%'});
+    rules.push({name:'Duplicate-line ratio', value:(dupLineRatio*100).toFixed(0)+'%', pass: dupLineRatio<0.4, threshold:'< 40%'});
+    rules.push({name:'Stop-word presence', value:(stopwordRatio*100).toFixed(1)+'%', pass: stopwordRatio>0.015, threshold: forceEnglish?'> 1.5% (English list only)':'> 1.5% (bilingual list)'});
+  }
+  const heuristicPass = rules.every(r=>r.pass);
+  let score = 10 - (symbolRatio>0.5?3:symbolRatio>0.3?1:0) - (words.length<5?2:0) - (dupLineRatio>0.4?2:0);
+  score = Math.max(0, Math.min(10, score));
+  const classifierPass = score >= 4.5;
+  return {rules, heuristicPass, score, classifierPass, keep: heuristicPass && classifierPass};
+}
+
+function shingles(text,k){
+  const words = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,'').split(/\s+/).filter(Boolean);
+  const s = new Set();
+  for(let i=0;i<=words.length-k;i++) s.add(words.slice(i,i+k).join(' '));
+  if(s.size===0 && words.length) s.add(words.join(' '));
+  return s;
+}
+function jaccard(a,b){ const inter=[...a].filter(x=>b.has(x)).length; const union=new Set([...a,...b]).size; return union? inter/union : 0; }
+function minhashSig(set, n){ const sig = new Array(n).fill(Infinity); set.forEach(sh=>{ for(let i=0;i<n;i++){ const h = simpleHash(sh+'::'+i); if(h<sig[i]) sig[i]=h; } }); return sig; }
+function estSim(a,b){ let m=0; for(let i=0;i<a.length;i++) if(a[i]===b[i]) m++; return m/a.length; }
+function lshMatch(a,b,bands,rows){ for(let bnd=0; bnd<bands; bnd++){ let ok=true; for(let r=0;r<rows;r++){ if(a[bnd*rows+r]!==b[bnd*rows+r]){ok=false;break;} } if(ok) return true; } return false; }
+
+function detectScript(text){
+  const counts = {Devanagari:0, Bengali:0, Telugu:0, Latin:0};
+  for(const ch of text){
+    const cp = ch.codePointAt(0);
+    if(cp>=0x0900 && cp<=0x097F) counts.Devanagari++;
+    else if(cp>=0x0980 && cp<=0x09FF) counts.Bengali++;
+    else if(cp>=0x0C00 && cp<=0x0C7F) counts.Telugu++;
+    else if(/[a-zA-Z]/.test(ch)) counts.Latin++;
+  }
+  const top = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  return {counts, detected: top[1]>0 ? top[0] : 'Unknown'};
+}
+
+function stagePII(text, aggressive){
+  let out = text, log = [], count = 0;
+  const patterns = [[/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[EMAIL]'], [/\+?\d[\d\-\s]{8,13}\d/g,'[PHONE]'], [/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g,'[IP]'], [/sk-live-[a-f0-9]{20,}/g,'[API_KEY]']];
+  patterns.forEach(([re,tag])=>{ const m = out.match(re); if(m){ count += m.length; out = out.replace(re, tag); } });
+  log.push(`Regex layer masked ${count} structured identifier(s).`);
+  const names = ['Raj','Priya','Ananya'];
+  let nameHits = 0, commonWordFalsePositive = false;
+  names.forEach(n=>{
+    const re = new RegExp('\\b'+n+'\\b','g');
+    if(re.test(out)){ nameHits++; if(n==='Raj') commonWordFalsePositive = true; if(aggressive) out = out.replace(re,'[NAME]'); }
+  });
+  log.push(nameHits ? `Name-detection layer flagged ${nameHits} name(s)${aggressive?' and masked them':' (masking off — see toggle)'}.` : 'No personal names detected.');
+  if(commonWordFalsePositive) log.push(aggressive ? 'Note: "Raj" was masked — this is also a common word/short form in Hindi contexts, a real precision risk.' : 'Note: "Raj" detected but left unmasked — flip aggressive mode to see the false-positive risk.');
+  return {out, log, count: count+(aggressive?nameHits:0)};
+}
+
+function buildManifest(datasetId, cleanedText, license){
+  return { source: datasetId, license, content_hash: simpleHash(cleanedText).toString(16), cleaning_script_hash: simpleHash('bharatiya-40b-clean-v1').toString(16).slice(0,10), token_count_estimate: tokenCount(cleanedText), deterministic: true };
+}
+
+/* =====================================================================
+   CHUNK-LEVEL PIPELINE (drives Quality stage + Final Statistics)
+===================================================================== */
+function processDataset(dsId, forceEnglish){
+  const ds = getDataset(dsId);
+  const rawChunks = splitChunks(ds.raw || '');
+  const seenShingles = [];
+  const chunks = [];
+  let garbageStripped = 0, contamHits = 0, dupRemoved = 0, qualityDrops = 0;
+
+  rawChunks.forEach((rawText, i)=>{
+    const rawTokens = tokenCount(rawText);
+    const norm = stageNormalize(rawText);
+    garbageStripped += norm.noiseCount;
+    const ghost = stageGhostTag(norm.out);
+    const sh = shingles(ghost.out, 4);
+
+    let dupOf = null, dupJaccard = 0;
+    for(let j=0;j<seenShingles.length;j++){
+      const sim = jaccard(sh, seenShingles[j].shingles);
+      if(sim > 0.5 && sim > dupJaccard){ dupJaccard = sim; dupOf = seenShingles[j].idx; }
+    }
+    if(dupOf !== null){
+      dupRemoved++;
+      chunks.push({idx:i, rawText, rawTokens, kept:false, cause:'duplicate', detail:`Near-duplicate of chunk #${dupOf+1} (Jaccard ${(dupJaccard*100).toFixed(0)}%)`, finalTokens:0});
+      return;
+    }
+
+    const q = stageQuality(ghost.out, ds.contentType, forceEnglish);
+    if(!q.keep){
+      qualityDrops++;
+      const failedRules = q.rules.filter(r=>!r.pass).map(r=>r.name).join(', ');
+      chunks.push({idx:i, rawText, rawTokens, kept:false, cause:'quality', detail: failedRules ? `Failed: ${failedRules}` : `Classifier score ${q.score.toFixed(1)} < 4.5`, finalTokens:0, quality:q});
+      return;
+    }
+
+    const pii = stagePII(ghost.out, true);
+    const fp = BENCHMARK_FINGERPRINTS[dsId];
+    if(fp && pii.out.includes(fp)){
+      contamHits++;
+      chunks.push({idx:i, rawText, rawTokens, kept:false, cause:'contamination', detail:'Matches known eval-set fingerprint', finalTokens:0});
+      return;
+    }
+
+    seenShingles.push({idx:i, shingles: sh});
+    chunks.push({idx:i, rawText, rawTokens, kept:true, cause:null, detail:null, finalText: pii.out, finalTokens: tokenCount(pii.out), quality:q, piiMasked: pii.count});
+  });
+
+  const rawTotal = chunks.reduce((a,c)=>a+c.rawTokens,0);
+  const cleanTotal = chunks.reduce((a,c)=>a+(c.kept?c.finalTokens:0),0);
+  return { chunks, rawTotal, cleanTotal, survival: rawTotal? 100*cleanTotal/rawTotal : 0, garbageStripped, contamHits, dupRemoved, qualityDrops };
+}
+
+/* =====================================================================
+   STATE + NAV
+===================================================================== */
+let currentDatasetMain = 'web'; // Datasets page (real datasets only)
+let currentDatasetLab = 'web';  // Cleaning Workbench page (can be 'custom')
+let currentStage = 'normalize';
+
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===page));
+  window.scrollTo({top:0, behavior:'instant'});
+}
+document.querySelectorAll('.nav-btn').forEach(btn=>btn.addEventListener('click', ()=>showPage(btn.dataset.page)));
+
+/* =====================================================================
+   RENDER: overview page
+===================================================================== */
+function renderStrategies(){
+  const grid = document.getElementById('strategy-grid');
+  grid.innerHTML = STRATEGIES.map(s => `
+    <div class="strategy-card" data-stage="${s.id}">
+      <div class="idx">STRATEGY ${String(s.n).padStart(2,'0')}</div>
+      <h3>${s.name}</h3>
+      <div class="desc">${s.short}</div>
+      <div class="chip-row">${s.subs.map(x=>`<span class="chip ${x.includes('<|')?'token':''}">${x}</span>`).join('')}</div>
+    </div>`).join('');
+  grid.querySelectorAll('.strategy-card').forEach(card=>{
+    card.addEventListener('click', ()=>{ currentStage = card.dataset.stage; showPage('lab'); renderStageRail(); renderStageLab(); });
+  });
+}
+function renderOtherStrategies(){
+  const grid = document.getElementById('other-grid');
+  grid.innerHTML = OTHER_STRATEGIES.map(s => `
+    <div class="other-card">
+      <div class="proposed-tag">Proposed addition</div>
+      <h3>${s.name}</h3>
+      <div class="desc">${s.desc}</div>
+      <div class="why">→ ${s.why}</div>
+    </div>`).join('');
+}
+
+/* =====================================================================
+   RENDER: composition bar (reused on Datasets page + Stats page)
+===================================================================== */
+function renderComposition(barId, legendId){
+  const total = Object.values(DATASETS).reduce((a,d)=>a+d.proportion,0);
+  const colors = {web:'#C98A2C', indic:'#3B7D6E', code:'#A8433C', math:'#6B6152'};
+  document.getElementById(barId).innerHTML = Object.keys(DATASETS).map(id=>{
+    const pct = 100*DATASETS[id].proportion/total;
+    return `<div class="composition-seg" style="width:${pct}%;background:${colors[id]};">${pct.toFixed(0)}%</div>`;
+  }).join('');
+  document.getElementById(legendId).innerHTML = Object.keys(DATASETS).map(id=>
+    `<span><span class="dot" style="background:${colors[id]};border-radius:2px;width:10px;height:10px;display:inline-block;"></span> ${DATASETS[id].label} — locked-mix share ${(DATASETS[id].proportion*100).toFixed(0)}%</span>`
+  ).join('');
+}
+
+/* =====================================================================
+   RENDER: dataset tabs (Datasets page — real datasets only)
+===================================================================== */
+const DEFECT_HINTS = {
+  web: [
+    [/The Indian economy grew[^\n]+\n\nThe Indian economy grew[^\n]+\./s, 'ok', 'Near-duplicate paragraph — same story, reworded'],
+    [/\[USER\][\s\S]*?\[ASSISTANT\][^\n]*/, 'rust', 'Ghost conversation tags — leaked SFT-style markers in pretraining text'],
+    [/&amp;|&#39;|&nbsp;/, 'rust', 'HTML entity — needs unescaping'],
+    [/press\.office@mospi\.gov\.in/, 'rust', 'Email — PII'],
+    [/\+91-11-2338-4501/, 'rust', 'Phone number — PII'],
+    [/A store has 120 apples[\s\S]*?unsold in the store\?/, 'rust', 'Matches a known eval-set fingerprint — contamination risk']
+  ],
+  indic: [
+    [/Raj/, 'rust', 'Common short name — PII false-positive risk for aggressive name-masking'],
+    [/meeting|schedule|Sure/g, 'ok', 'Legitimate code-switching — Hindi-English, must NOT be filtered out'],
+    [/\u0928\u093F\u0930\u094D\u200D\u0923\u092F/, 'ok', 'Legitimate ZWJ conjunct — must be preserved, not stripped as noise']
+  ],
+  code: [
+    [/def calculate_gst[\s\S]*?return round\(gst, 2\)\n\ndef calculate_gst[\s\S]*?return round\(gst, 2\)/, 'rust', 'Near-duplicate function — same logic, comment changed'],
+    [/sk-live-[a-f0-9]+/, 'rust', 'Hardcoded secret — PII/credential leak'],
+    [/192\.168\.1\.42/, 'rust', 'IP address — PII']
+  ],
+  math: [
+    [/Solve for x:[\s\S]*?x = 6\}\}\.&nbsp;\n\n[\s\S]*?Solve for x:/s, 'rust', 'Duplicated worked example'],
+    [/Natalia sold clips[\s\S]*?altogether in April and May\?/, 'rust', 'Matches a known eval-set fingerprint (GSM8K-style) — contamination risk'],
+    [/&nbsp;/, 'rust', 'HTML entity — needs unescaping']
+  ]
+};
+
+function initDatasetTabsMain(){
+  const tabs = document.getElementById('ds-tabs-datasets');
+  tabs.innerHTML = Object.keys(DATASETS).map(id => `<button class="ds-tab ${id===currentDatasetMain?'active':''}" data-ds="${id}">${DATASETS[id].label}</button>`).join('');
+  tabs.querySelectorAll('.ds-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentDatasetMain = btn.dataset.ds;
+      tabs.querySelectorAll('.ds-tab').forEach(b=>b.classList.toggle('active', b.dataset.ds===currentDatasetMain));
+      document.getElementById('ds-meta-datasets').textContent = DATASETS[currentDatasetMain].meta;
+      renderRawSample();
+    });
+  });
+  document.getElementById('ds-meta-datasets').textContent = DATASETS[currentDatasetMain].meta;
+}
+
+function renderRawSample(){
+  const ds = DATASETS[currentDatasetMain];
+  document.getElementById('why-picked').innerHTML = `<b>Why this dataset:</b> ${ds.whyPicked}`;
+  let raw = ds.raw;
+  let segments = [{text: raw, marked:false}];
+  (DEFECT_HINTS[currentDatasetMain]||[]).forEach(([re, cls, title])=>{
+    const newSegments = [];
+    segments.forEach(seg=>{
+      if(seg.marked){ newSegments.push(seg); return; }
+      const m = seg.text.match(re);
+      if(m && m.index !== undefined){
+        const before = seg.text.slice(0, m.index), matched = m[0], after = seg.text.slice(m.index + matched.length);
+        if(before) newSegments.push({text:before, marked:false});
+        newSegments.push({text:matched, marked:true, cls, title});
+        if(after) newSegments.push({text:after, marked:false});
+      } else newSegments.push(seg);
+    });
+    segments = newSegments;
+  });
+  document.getElementById('raw-display').innerHTML = segments.map(seg => seg.marked
+    ? `<mark class="flag ${seg.cls==='ok'?'ok':''}" title="${esc(seg.title)}">${esc(seg.text)}</mark>`
+    : esc(seg.text)
+  ).join('');
+}
+
+/* =====================================================================
+   RENDER: Cleaning Workbench page (dataset tabs incl. Custom + stage lab)
+===================================================================== */
+function initDatasetTabsLab(){
+  const tabs = document.getElementById('ds-tabs-lab');
+  const ids = [...Object.keys(DATASETS), 'custom'];
+  tabs.innerHTML = ids.map(id => id==='custom'
+    ? `<button class="ds-tab custom-tab ${id===currentDatasetLab?'active':''}" data-ds="custom">+ Custom data</button>`
+    : `<button class="ds-tab ${id===currentDatasetLab?'active':''}" data-ds="${id}">${DATASETS[id].label}</button>`
+  ).join('');
+  tabs.querySelectorAll('.ds-tab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentDatasetLab = btn.dataset.ds;
+      tabs.querySelectorAll('.ds-tab').forEach(b=>b.classList.toggle('active', b.dataset.ds===currentDatasetLab));
+      document.getElementById('ds-meta-lab').textContent = getDataset(currentDatasetLab).meta;
+      document.getElementById('custom-panel').style.display = currentDatasetLab==='custom' ? 'block' : 'none';
+      renderStageLab();
+    });
+  });
+  document.getElementById('ds-meta-lab').textContent = getDataset(currentDatasetLab).meta;
+
+  document.getElementById('custom-apply-btn').addEventListener('click', ()=>{
+    customState.raw = document.getElementById('custom-raw').value.trim();
+    customState.dup = document.getElementById('custom-dup').value.trim();
+    customState.contentType = document.getElementById('custom-content-type').value;
+    renderStageRail();
+    renderStageLab();
+  });
+}
+
+function renderStageRail(){
+  const rail = document.getElementById('stage-rail');
+  rail.innerHTML = STRATEGIES.map(s => `<button class="rail-btn ${s.id===currentStage?'active':''}" data-stage="${s.id}"><span class="n">${String(s.n).padStart(2,'0')}</span>${s.name}</button>`).join('');
+  rail.querySelectorAll('.rail-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ currentStage = btn.dataset.stage; renderStageRail(); renderStageLab(); });
+  });
+}
+
+function renderStageLab(){
+  const ds = getDataset(currentDatasetLab);
+  const lab = document.getElementById('stage-lab');
+
+  if(currentDatasetLab==='custom' && !ds.raw){
+    lab.innerHTML = `<h3>Paste a sample to begin</h3><p class="why">Add text in the panel above and click "Apply and run stages" — every stage on the left will then run against your sample, just like the four built-in datasets.</p>`;
+    return;
+  }
+
+  if(currentStage==='normalize'){
+    const r = stageNormalize(ds.raw);
+    const diff = renderDiffPair(ds.raw, r.out);
+    lab.innerHTML = `<h3>01 · Text Normalization</h3>
+      <p class="why">Unicode NFC, invisible-character stripping (while keeping ZWJ/ZWNJ), HTML unescaping, whitespace collapsing — applied live to <b>${ds.label}</b>.</p>
+      <div class="compare"><div class="compare-col before"><h4>Before</h4><div class="compare-box">${diff.beforeHtml}</div></div>
+      <div class="compare-col after"><h4>After</h4><div class="compare-box">${diff.afterHtml}</div></div></div>
+      ${DIFF_LEGEND}
+      <ul class="log-list">${r.log.map(l=>`<li>${l}</li>`).join('')}</ul>
+      <div class="stamp"><span class="seal">✓</span> ${ds.raw.length} chars → ${r.out.length} chars (${ds.raw.length? (100*(ds.raw.length-r.out.length)/ds.raw.length).toFixed(1):0}% removed as noise)</div>`;
+  }
+
+  else if(currentStage==='ghosttag'){
+    const r = stageGhostTag(ds.raw);
+    const diff = renderDiffPair(ds.raw, r.out);
+    lab.innerHTML = `<h3>02 · Ghost-Tag Unification</h3>
+      <p class="why">Literal markers like <code>[USER]</code> or <code>&lt;user&gt;</code> get rewritten into this project's standard special tokens.</p>
+      <div class="compare"><div class="compare-col before"><h4>Before</h4><div class="compare-box">${diff.beforeHtml}</div></div>
+      <div class="compare-col after"><h4>After</h4><div class="compare-box">${diff.afterHtml}</div></div></div>
+      ${DIFF_LEGEND}
+      <ul class="log-list">${r.log.map(l=>`<li>${l}</li>`).join('')}</ul>
+      <div class="token-callout">
+        <div class="label">Bhāratīya-40B standard tokens</div>
+        <div class="toks"><span class="tok">${STANDARD_TOKENS.user}</span><span class="tok">${STANDARD_TOKENS.assistant}</span></div>
+        <p>Every source, regardless of its original format, gets rewritten to exactly these two tokens at cleaning time — never the literal strings. They're allocated inside the tokenizer's Agentic/reserved vocabulary bucket (10,240 slots), so they're guaranteed single tokens rather than fragments the model has to piece together.</p>
+      </div>`;
+  }
+
+  else if(currentStage==='quality'){
+    lab.innerHTML = `<h3>03 · Quality Filtering</h3>
+      <p class="why">Runs per chunk (paragraph/block), not on the whole sample at once — a single bad chunk shouldn't sink an entire document. Content type (${ds.contentType}) auto-adapts the rule set; the toggle simulates a naive English-only filter to show what breaks.</p>
+      <div class="controls"><label>Force English-only heuristics (simulate the bias) <span class="toggle" id="qa-toggle"></span></label></div>
+      <div id="quality-output"></div>`;
+    let forceEnglish = false;
+    const toggle = document.getElementById('qa-toggle');
+    function paint(){
+      toggle.classList.toggle('on', forceEnglish);
+      const result = processDataset(currentDatasetLab, forceEnglish);
+      let html = `<table class="chunk-table"><tr><th>Chunk</th><th>Preview</th><th>Verdict</th><th>Detail</th></tr>`;
+      result.chunks.forEach(c=>{
+        const pill = c.kept ? '<span class="fate-pill kept">KEPT</span>' : c.cause==='duplicate' ? '<span class="fate-pill dup">DUPLICATE</span>' : c.cause==='contamination' ? '<span class="fate-pill contam">CONTAMINATED</span>' : '<span class="fate-pill quality">QUALITY DROP</span>';
+        html += `<tr><td class="mono">#${c.idx+1}</td><td class="chunk-preview">${esc(c.rawText.slice(0,60))}…</td><td>${pill}</td><td style="font-size:11.5px;color:var(--parchment-dim);">${c.detail || (c.quality?`classifier ${c.quality.score.toFixed(1)}/10`:'—')}</td></tr>`;
+      });
+      html += `</table>`;
+      html += `<div class="stamp"><span class="seal">Σ</span> ${result.cleanTotal} / ${result.rawTotal} tokens survive quality filtering for this dataset (${result.survival.toFixed(0)}%)</div>`;
+      if(forceEnglish && currentDatasetLab==='indic') html += `<div class="callout">This is a bug found while building this dashboard: an ASCII-only <code>\\w</code> regex flags 100% of Devanagari characters as "symbols," failing the symbol-ratio rule regardless of actual text quality. Flip the toggle back to see the fix.</div>`;
+      document.getElementById('quality-output').innerHTML = html;
+    }
+    paint();
+    toggle.addEventListener('click', ()=>{ forceEnglish = !forceEnglish; paint(); });
+  }
+
+  else if(currentStage==='dedup'){
+    lab.innerHTML = `<h3>04 · Deduplication (mechanism)</h3>
+      <p class="why">Comparing whole documents is expensive, so we shingle → MinHash → LSH-band instead. Comparing <b>${ds.label}</b>'s raw sample against a near-duplicate variant.</p>
+      <div class="compare"><div class="compare-col before"><h4>Document A (raw sample)</h4><div class="compare-box">${esc((ds.raw||'').slice(0,300))}${(ds.raw||'').length>300?'…':''}</div></div>
+      <div class="compare-col after"><h4>Document B (near-duplicate)</h4><div class="compare-box">${ds.dup ? esc(ds.dup) : '<span style="color:var(--slate-2);">No duplicate variant provided — add one in the Custom data panel to test this stage.</span>'}</div></div></div>
+      <div class="controls">
+        <div class="slider-wrap"><label>Bands: <span id="bands-val">4</span></label><input type="range" id="bands-slider" min="1" max="8" value="4"></div>
+        <div class="slider-wrap"><label>Rows/band: <span id="rows-val">4</span></label><input type="range" id="rows-slider" min="1" max="8" value="4"></div>
+      </div>
+      <div id="dedup-output"></div>`;
+    const bandsSlider = document.getElementById('bands-slider'), rowsSlider = document.getElementById('rows-slider');
+    function paint(){
+      const bands = parseInt(bandsSlider.value), rows = parseInt(rowsSlider.value), n = bands*rows;
+      document.getElementById('bands-val').textContent = bands; document.getElementById('rows-val').textContent = rows;
+      if(!ds.dup){ document.getElementById('dedup-output').innerHTML = ''; return; }
+      const sa = shingles(ds.raw, 4), sb = shingles(ds.dup, 4);
+      const trueSim = jaccard(sa, sb);
+      const sigA = minhashSig(sa, n), sigB = minhashSig(sb, n);
+      const est = estSim(sigA, sigB), caught = lshMatch(sigA, sigB, bands, rows);
+      document.getElementById('dedup-output').innerHTML = `<table class="rule-table"><tr><th>Metric</th><th>Value</th></tr>
+        <tr><td>Shingles in A / B (4-word spans)</td><td class="mono">${sa.size} / ${sb.size}</td></tr>
+        <tr><td>True Jaccard overlap</td><td class="mono">${(trueSim*100).toFixed(1)}%</td></tr>
+        <tr><td>MinHash-estimated overlap (${n} hashes)</td><td class="mono">${(est*100).toFixed(1)}%</td></tr></table>
+        <div class="verdict-badge ${caught?'drop':'keep'}">${caught ? 'CAUGHT AS DUPLICATE at this band/row setting' : 'NOT caught — raise bands or lower rows to catch it'}</div>`;
+    }
+    paint(); bandsSlider.addEventListener('input', paint); rowsSlider.addEventListener('input', paint);
+  }
+
+  else if(currentStage==='dedup-scale'){
+    if(!ds.dup){
+      lab.innerHTML = `<h3>05 · Deduplication at Scale</h3><p class="why">This demo needs a near-duplicate variant. ${currentDatasetLab==='custom' ? 'Add one in the Custom data panel above.' : ''}</p>`;
+    } else {
+      const sa = shingles(ds.raw,4), sb = shingles(ds.dup,4), sim = jaccard(sa,sb);
+      lab.innerHTML = `<h3>05 · Deduplication at Scale</h3>
+        <p class="why">Two shards, each deduplicated locally, each looks clean — because neither shard ever saw the other's data.</p>
+        <div class="compare"><div class="compare-col before"><h4>Shard A — local pass</h4><div class="compare-box">1 document.\nLocal dedup: no duplicates found.\nStatus: "clean" ✓</div></div>
+        <div class="compare-col after"><h4>Shard C — local pass</h4><div class="compare-box">1 near-duplicate document.\nLocal dedup: no duplicates found.\nStatus: "clean" ✓</div></div></div>
+        <div class="stamp"><span class="seal">⟲</span> Global merge compares Shard A × Shard C → Jaccard overlap ${(sim*100).toFixed(1)}% → flagged as cross-shard duplicate.</div>
+        <p style="font-size:12.5px;color:var(--parchment-dim);margin-top:14px;">This is why the pipeline provisions one large-memory, checkpoint-resumable machine that holds the index for the <i>entire</i> corpus.</p>`;
+    }
+  }
+
+  else if(currentStage==='langid'){
+    const det = detectScript(ds.raw);
+    const claimedFolder = currentDatasetLab==='indic' ? 'assamese_verified/' : (currentDatasetLab==='web' ? 'en_web/' : currentDatasetLab==='code' ? 'code_python/' : currentDatasetLab==='math' ? 'math_web/' : 'custom_upload/');
+    const claimedLang = currentDatasetLab==='indic' ? 'Assamese' : (currentDatasetLab==='web' ? 'English' : currentDatasetLab==='code' ? 'n/a (code)' : currentDatasetLab==='math' ? 'English' : 'unclaimed');
+    const mismatch = currentDatasetLab==='indic';
+    lab.innerHTML = `<h3>06 · Language ID & Validation</h3>
+      <p class="why">Never trust the folder a document came from — detect at runtime instead.</p>
+      <table class="rule-table"><tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Claimed folder path</td><td class="mono">${claimedFolder}</td></tr>
+        <tr><td>Claimed language (from path)</td><td class="mono">${claimedLang}</td></tr>
+        <tr><td>Script detected at runtime</td><td class="mono">${det.detected}</td></tr>
+        <tr><td>Character counts</td><td class="mono">${Object.entries(det.counts).map(([k,v])=>`${k}:${v}`).join('  ')}</td></tr></table>
+      <div class="verdict-badge ${mismatch?'drop':'keep'}">${mismatch ? 'MISMATCH — reroute to correct language pool' : 'Matches claimed language'}</div>
+      ${currentDatasetLab==='indic' ? '<p style="font-size:12.5px;color:var(--parchment-dim);margin-top:12px;">This sample also contains a code-switched Hindi–English sentence — a good detector should flag it as mixed rather than force it into one bucket.</p>' : ''}`;
+  }
+
+  else if(currentStage==='pii'){
+    lab.innerHTML = `<h3>07 · PII Removal</h3>
+      <p class="why">Regex layer catches structured identifiers cleanly. The name-detection layer is where precision/recall tension shows up.</p>
+      <div class="controls"><label>Aggressive name masking <span class="toggle" id="pii-toggle"></span></label></div>
+      <div id="pii-output"></div>`;
+    let aggressive = false;
+    const toggle = document.getElementById('pii-toggle');
+    function paint(){
+      toggle.classList.toggle('on', aggressive);
+      const r = stagePII(ds.raw, aggressive);
+      const diff = renderDiffPair(ds.raw, r.out);
+      document.getElementById('pii-output').innerHTML = `<div class="compare"><div class="compare-col before"><h4>Before</h4><div class="compare-box">${diff.beforeHtml}</div></div>
+        <div class="compare-col after"><h4>After</h4><div class="compare-box">${diff.afterHtml}</div></div></div>
+        ${DIFF_LEGEND}
+        <ul class="log-list">${r.log.map(l=>`<li>${l}</li>`).join('')}</ul>`;
+    }
+    paint(); toggle.addEventListener('click', ()=>{ aggressive = !aggressive; paint(); });
+  }
+
+  else if(currentStage==='decontam'){
+    const normalized = stageNormalize(ds.raw).out;
+    const fp = BENCHMARK_FINGERPRINTS[currentDatasetLab];
+    const hitRaw = fp ? ds.raw.includes(fp) : false;
+    const hitNormalized = fp ? normalized.includes(fp) : false;
+    const cleaned = fp && hitNormalized ? normalized.replace(fp, '[CONTAMINATED SPAN REMOVED — matched eval fingerprint]') : normalized;
+    const decontamDiff = renderDiffPair(normalized, cleaned);
+    lab.innerHTML = `<h3>08 · Decontamination</h3>
+      <p class="why">Fingerprint the evaluation set, scan every shard for overlap, remove any training document that carries a piece of a benchmark.</p>
+      ${fp ? `<table class="rule-table"><tr><th>Check</th><th>Result</th></tr>
+        <tr><td>Fingerprint present in RAW text (before normalization)</td><td class="${hitRaw?'fail':'pass'}">${hitRaw ? 'MATCH' : 'no match — noise chars hid it'}</td></tr>
+        <tr><td>Fingerprint present AFTER normalization</td><td class="${hitNormalized?'fail':'pass'}">${hitNormalized ? 'MATCH — contaminated' : 'no match'}</td></tr></table>
+        <div class="verdict-badge ${hitNormalized?'drop':'keep'}">${hitNormalized ? 'CONTAMINATED — span removed' : 'CLEAN'}</div>
+        <div class="compare"><div class="compare-col before"><h4>Normalized (pre-scan)</h4><div class="compare-box">${decontamDiff.beforeHtml}</div></div>
+        <div class="compare-col after"><h4>Post-decontamination</h4><div class="compare-box">${decontamDiff.afterHtml}</div></div></div>
+        ${DIFF_LEGEND}
+        ${!hitRaw && hitNormalized ? '<p style="font-size:12.5px;color:var(--parchment-dim);margin-top:12px;">Note the raw text alone did NOT match — zero-width/bidi characters were hiding the overlap. This is exactly why decontamination has to run after normalization.</p>' : ''}` : `<div class="verdict-badge keep">No known benchmark fingerprint targets this dataset's sample — shown clean.</div>`}
+      <p style="font-size:12.5px;color:var(--parchment-dim);margin-top:14px;">In production this pairs with planted canary strings, so a leak that happens later can still be detected after the fact.</p>`;
+  }
+
+  else if(currentStage==='manifest'){
+    const cleaned = stageGhostTag(stageNormalize(ds.raw).out).out;
+    const m = buildManifest(currentDatasetLab, cleaned, ds.license.name);
+    lab.innerHTML = `<h3>09 · Reproducibility & Manifest</h3>
+      <p class="why">Every shard carries a manifest before it's allowed into the corpus. IDs are built from content, not a counter.</p>
+      <div class="compare-box" style="margin-top:10px;">${esc(JSON.stringify(m, null, 2))}</div>
+      <div class="stamp"><span class="seal">🖈</span> Re-running this exact pipeline on this exact sample always produces content_hash <span class="mono">${m.content_hash}</span>.</div>`;
+  }
+}
+
+/* =====================================================================
+   FULL PIPELINE FUNNEL (chunk-level)
+===================================================================== */
+function runFullPipeline(){
+  const result = processDataset(currentDatasetLab, false);
+  if(result.chunks.length===0){
+    document.getElementById('funnel-output').innerHTML = `<p style="color:var(--parchment-dim);font-size:13px;">No data to run yet — select a dataset with content, or paste custom data first.</p>`;
+    return;
+  }
+  const stages = [
+    {label:'raw', tokens: result.rawTotal},
+    {label:'after dedup', tokens: result.rawTotal - result.chunks.filter(c=>c.cause==='duplicate').reduce((a,c)=>a+c.rawTokens,0)},
+    {label:'after quality filter', tokens: result.chunks.filter(c=>c.cause!=='duplicate' && c.cause!=='quality').reduce((a,c)=>a+c.rawTokens,0)},
+    {label:'after decontamination', tokens: result.cleanTotal}
+  ];
+  const max = stages[0].tokens || 1;
+  let html = `<table class="stats-table"><tr><th>Stage</th><th>Tokens remaining</th><th class="bar-cell">Survival</th></tr>
+    ${stages.map(s=>`<tr><td>${s.label}</td><td class="num">${s.tokens}</td><td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,100*s.tokens/max)}%"></div></div></td></tr>`).join('')}
+  </table>`;
+  html += `<div style="margin-top:16px;"><table class="chunk-table"><tr><th>Chunk</th><th>Preview</th><th>Fate</th><th>Reason</th></tr>`;
+  result.chunks.forEach(c=>{
+    const pill = c.kept ? '<span class="fate-pill kept">KEPT</span>' : c.cause==='duplicate' ? '<span class="fate-pill dup">DUPLICATE</span>' : c.cause==='contamination' ? '<span class="fate-pill contam">CONTAMINATED</span>' : '<span class="fate-pill quality">QUALITY DROP</span>';
+    html += `<tr><td class="mono">#${c.idx+1}</td><td class="chunk-preview">${esc(c.rawText.slice(0,50))}…</td><td>${pill}</td><td style="font-size:11.5px;color:var(--parchment-dim);">${c.detail || 'passed all stages'}</td></tr>`;
+  });
+  html += `</table></div>`;
+  document.getElementById('funnel-output').innerHTML = html;
+}
+
+/* =====================================================================
+   FINAL STATISTICS PAGE
+===================================================================== */
+function renderFinalStats(){
+  const results = {};
+  Object.keys(DATASETS).forEach(id => results[id] = processDataset(id, false));
+
+  const table = document.getElementById('final-stats-table');
+  table.innerHTML = `<tr><th>Dataset</th><th>Raw tokens</th><th>Post-clean tokens</th><th>Survival</th><th>Chunks kept</th><th>Contamination hits</th></tr>
+    ${Object.keys(DATASETS).map(id=>{
+      const r = results[id];
+      return `<tr class="clickable" data-detail="${id}">
+        <td>${DATASETS[id].label}</td><td class="num">${r.rawTotal}</td><td class="num">${r.cleanTotal}</td>
+        <td class="bar-cell"><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100,r.survival)}%"></div></div><span class="mono" style="font-size:11px;">${r.survival.toFixed(0)}%</span></td>
+        <td>${r.chunks.filter(c=>c.kept).length} / ${r.chunks.length}</td>
+        <td class="${r.contamHits?'fail':'pass'}">${r.contamHits}</td>
+      </tr>
+      <tr class="detail-row" id="detail-${id}" style="display:none;"><td colspan="6"><div class="inner">
+        ${r.chunks.map(c=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--slate);font-size:12px;">
+          <span class="mono" style="color:var(--slate-2);width:30px;">#${c.idx+1}</span>
+          <span style="flex:1;color:var(--parchment-dim);">${esc(c.rawText.slice(0,90))}…</span>
+          <span>${c.kept?'<span class="fate-pill kept">KEPT</span>':c.cause==='duplicate'?'<span class="fate-pill dup">DUPLICATE</span>':c.cause==='contamination'?'<span class="fate-pill contam">CONTAMINATED</span>':'<span class="fate-pill quality">QUALITY DROP</span>'}</span>
+          <span style="width:260px;color:var(--slate-2);font-size:11px;">${c.detail||'passed normalize → ghost-tag → dedup → quality → PII → decontam'}</span>
+        </div>`).join('')}
+      </div></td></tr>`;
+    }).join('')}`;
+  table.querySelectorAll('tr.clickable').forEach(tr=>{
+    tr.addEventListener('click', ()=>{ const d = document.getElementById('detail-'+tr.dataset.detail); d.style.display = d.style.display==='none' ? 'table-row' : 'none'; });
+  });
+
+  const rc = document.getElementById('removal-causes');
+  rc.innerHTML = Object.keys(DATASETS).map(id=>{
+    const r = results[id];
+    const kept = r.chunks.filter(c=>c.kept).reduce((a,c)=>a+c.rawTokens,0);
+    const dup = r.chunks.filter(c=>c.cause==='duplicate').reduce((a,c)=>a+c.rawTokens,0);
+    const qual = r.chunks.filter(c=>c.cause==='quality').reduce((a,c)=>a+c.rawTokens,0);
+    const contam = r.chunks.filter(c=>c.cause==='contamination').reduce((a,c)=>a+c.rawTokens,0);
+    const total = kept+dup+qual+contam || 1;
+    return `<div style="margin-top:14px;">
+      <div style="font-size:12.5px;color:var(--parchment-dim);margin-bottom:4px;">${DATASETS[id].label}</div>
+      <div class="removal-bar">
+        ${kept?`<div class="removal-seg" style="width:${100*kept/total}%;background:var(--verdigris);">kept</div>`:''}
+        ${dup?`<div class="removal-seg" style="width:${100*dup/total}%;background:var(--slate-2);">dup</div>`:''}
+        ${qual?`<div class="removal-seg" style="width:${100*qual/total}%;background:var(--saffron-dim);">quality</div>`:''}
+        ${contam?`<div class="removal-seg" style="width:${100*contam/total}%;background:var(--rust);">contam</div>`:''}
+      </div></div>`;
+  }).join('');
+
+  const totalRaw = Object.values(results).reduce((a,r)=>a+r.rawTotal,0);
+  const totalClean = Object.values(results).reduce((a,r)=>a+r.cleanTotal,0);
+  const totalGarbage = Object.values(results).reduce((a,r)=>a+r.garbageStripped,0);
+  const totalContam = Object.values(results).reduce((a,r)=>a+r.contamHits,0);
+  const totalDup = Object.values(results).reduce((a,r)=>a+r.dupRemoved,0);
+  document.getElementById('checklist').innerHTML = `
+    <div class="check-item"><div class="metric">${totalRaw ? (100*totalClean/totalRaw).toFixed(0) : 0}%</div><div class="metric-label">Overall token survival</div><div class="why">A healthy corpus loses tokens to duplicates and contamination, not to blanket document rejection — that's what these four now show.</div></div>
+    <div class="check-item"><div class="metric">${totalGarbage}</div><div class="metric-label">Noise characters stripped</div><div class="why">Real count from normalization logs across all chunks — every one of these would otherwise burn a vocab slot.</div></div>
+    <div class="check-item"><div class="metric">${totalDup}</div><div class="metric-label">Near-duplicate chunks removed</div><div class="why">Caught by MinHash/Jaccard comparison against every previously-kept chunk in the same dataset.</div></div>
+    <div class="check-item"><div class="metric">${totalContam}</div><div class="metric-label">Contamination hits removed</div><div class="why">Target is zero survivors, not zero detections — a hit found and removed is the pipeline working.</div></div>
+    <div class="check-item"><div class="metric">Per-language</div><div class="metric-label">Survival balance to check</div><div class="why">A global survival % can hide a language-specific collapse — Tier-2/3 Indic is exactly where English-tuned filters over-reject.</div></div>
+    <div class="check-item"><div class="metric">Global</div><div class="metric-label">Dedup pass required</div><div class="why">Per-shard "clean" status means nothing until the central pass runs against the whole corpus at once.</div></div>
+  `;
+}
+
+/* =====================================================================
+   COST ACCORDION + LICENSE TABLE
+===================================================================== */
+function renderCostAnchor(){
+  document.getElementById('cost-anchor').innerHTML = `
+    <b>Where the dollar figures below come from:</b> a rough back-of-envelope anchor, not this project's real budget.
+    Using the standard 6·N·D FLOPs approximation for a 40B-parameter model trained on 18T tokens gives about
+    <b>4.3 × 10²⁴ total FLOPs</b>. At H100-class hardware (~989 TFLOP/s bf16 peak) running at a realistic ~40% model
+    FLOPs utilization, that's roughly <b>3.0 million GPU-hours</b> — which at ~$2–2.5/GPU-hr cloud pricing lands around
+    <b>$6–8M</b> for the full pretraining run alone (excluding SFT, RLHF, eval infra, and staff time). I don't have
+    hands-on experience running a training job at this scale myself — these are reasoned estimates from published
+    scaling-law math and typical cloud pricing, meant to calibrate intuition about relative stage impact, not a
+    budget commitment.`;
+}
+
+function renderCostAccordion(){
+  const acc = document.getElementById('cost-accordion');
+  acc.innerHTML = STAGE_COST.map((s,i) => `
+    <div class="cost-row" data-i="${i}">
+      <div class="cost-head"><div class="left"><span class="n">${String(i+1).padStart(2,'0')}</span><h4>${s.title}</h4></div><span class="arrow">▸</span></div>
+      <div class="cost-body">
+        <p style="font-size:12.5px;color:var(--parchment-dim);">${s.risk}</p>
+        <div class="cost-grid">
+          <div class="cost-block risk"><div class="label">Compute impact</div><p>${s.compute}</p></div>
+          <div class="cost-block risk"><div class="label">Quality / trust impact</div><p>${s.quality}</p></div>
+          <div class="cost-block money" style="grid-column:1/-1;"><div class="label">Rough $ translation</div><p>${s.money}</p></div>
+          <div class="cost-block benefit" style="grid-column:1/-1;"><div class="label">Benefit of including it</div><p>${s.benefit}</p></div>
+        </div>
+        <div class="pattern-note">${s.pattern}</div>
+      </div>
+    </div>`).join('');
+  acc.querySelectorAll('.cost-head').forEach(head=>{
+    head.addEventListener('click', ()=>{ head.closest('.cost-row').classList.toggle('open'); });
+  });
+}
+
+function renderLicenseTable(){
+  const table = document.getElementById('license-table');
+  table.innerHTML = `<tr><th>Dataset</th><th>License</th><th>Gated access?</th><th>Commercial-safe?</th></tr>
+    ${Object.keys(DATASETS).map(id=>{
+      const l = DATASETS[id].license;
+      return `<tr><td>${DATASETS[id].label}</td><td class="mono">${l.name}</td>
+        <td class="${l.gated?'status-warn':'status-ok'}">${l.gated?'Yes — needs access grant':'No'}</td>
+        <td class="${l.commercialSafe===true?'status-ok':l.commercialSafe===false?'status-block':'status-warn'}">${l.commercialSafe===true?'Yes':l.commercialSafe===false?'No':l.commercialSafe}</td></tr>`;
+    }).join('')}
+    <tr><td>L3Cube-HingCorpus <span style="color:var(--slate-2);">(tokenizer-only)</span></td><td class="mono">CC-BY-NC-SA-4.0</td><td class="status-ok">No</td><td class="status-block">No — non-commercial</td></tr>`;
+}
+
+/* =====================================================================
+   INIT
+===================================================================== */
+document.getElementById('run-full-btn').addEventListener('click', runFullPipeline);
+renderStrategies();
+renderOtherStrategies();
+initDatasetTabsMain();
+renderRawSample();
+renderComposition('composition-bar-datasets','composition-legend-datasets');
+initDatasetTabsLab();
+renderStageRail();
+renderStageLab();
+renderFinalStats();
+renderComposition('composition-bar','composition-legend');
+renderCostAnchor();
+renderCostAccordion();
+renderLicenseTable();
+showPage('overview');
+</script>
+</body>
+</html>

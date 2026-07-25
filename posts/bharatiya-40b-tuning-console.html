@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bhāratīya-40B — Tuning Console</title>
+<style>
+  :root {
+    --surface-0: #f2f1ec;
+    --surface-1: #f6f5f0;
+    --surface-2: #ffffff;
+    --text-primary: #16160f;
+    --text-secondary: #57564f;
+    --text-muted: #8c8b83;
+    --accent: #185fa5;
+    --accent-bg: #e6f1fb;
+    --success: #27500a;
+    --success-bg: #eaf3de;
+    --danger: #9a2b2b;
+    --border: rgba(22,22,15,0.10);
+    --border-strong: rgba(22,22,15,0.18);
+    --radius: 10px;
+    --radius-lg: 16px;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --shadow: 0 1px 2px rgba(22,22,15,0.04), 0 1px 8px rgba(22,22,15,0.03);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-0: #131315;
+      --surface-1: #1b1b1e;
+      --surface-2: #202024;
+      --text-primary: #f5f5f2;
+      --text-secondary: #b7b6ad;
+      --text-muted: #83827a;
+      --accent: #7db4ea;
+      --accent-bg: #17324d;
+      --success: #9fd66b;
+      --success-bg: #1e2f11;
+      --danger: #e79797;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 2px 12px rgba(0,0,0,0.25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--surface-0);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 14px 24px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(6px);
+  }
+  .nav-title { display: flex; flex-direction: column; }
+  .nav-title strong { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .nav-title span { font-size: 12px; color: var(--text-muted); }
+  .tabs { display: flex; gap: 4px; background: var(--surface-1); padding: 4px; border-radius: 999px; }
+  .tab {
+    border: none; background: transparent; cursor: pointer;
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    padding: 7px 16px; border-radius: 999px; color: var(--text-secondary);
+    transition: background 0.15s, color 0.15s;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text-primary); box-shadow: var(--shadow); }
+  .tab:hover:not(.active) { color: var(--text-primary); }
+
+  .page { max-width: 800px; margin: 0 auto; padding: 32px 20px 80px; }
+  .page.hidden { display: none; }
+
+  .intro h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 6px; }
+  .intro p { font-size: 14px; color: var(--text-secondary); margin: 0 0 28px; max-width: 560px; line-height: 1.6; }
+
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 32px; }
+  .metric { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .metric-label { font-size: 12px; color: var(--text-muted); margin: 0 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-value { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+
+  .section {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 24px 24px 20px; margin-bottom: 20px; box-shadow: var(--shadow);
+  }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .section h3 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .section p.hint { font-size: 13px; color: var(--text-muted); margin: 0 0 18px; }
+
+  .row { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+  .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+  .label-col { font-size: 13px; color: var(--text-secondary); min-width: 190px; }
+  .value-badge {
+    font-size: 12px; font-weight: 600; min-width: 78px; text-align: right;
+    color: var(--text-primary); font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none; flex: 1; height: 4px; border-radius: 2px;
+    background: var(--border-strong); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; border: 2px solid var(--surface-2);
+    box-shadow: 0 0 0 1px var(--border-strong);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 15px; height: 15px; border-radius: 50%; background: var(--accent);
+    cursor: pointer; border: 2px solid var(--surface-2);
+  }
+  input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+  button {
+    background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 7px 15px; font-size: 13px; font-weight: 500; color: var(--text-primary);
+    cursor: pointer; font-family: inherit; transition: background 0.15s;
+  }
+  button:hover { background: var(--surface-1); }
+
+  .footer-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .footer-row .total-pill {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+    background: var(--surface-1);
+  }
+
+  .callout {
+    display: flex; align-items: baseline; gap: 8px; font-size: 13px;
+    background: var(--surface-1); border-radius: var(--radius); padding: 10px 14px; margin-top: 10px;
+  }
+
+  .chart-wrap { position: relative; width: 100%; height: 360px; margin-top: 14px; }
+  .chart-wrap.short { height: 300px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .grid-3 { grid-template-columns: 1fr; } .label-col { min-width: 130px; } }
+
+  .stat-card { border-radius: var(--radius); padding: 14px 16px; }
+  .stat-card.success { background: var(--success-bg); }
+  .stat-card.accent { background: var(--accent-bg); }
+  .stat-card.neutral { background: var(--surface-1); }
+  .stat-card .metric-label { color: inherit; opacity: 0.75; }
+  .stat-card.success .metric-value { color: var(--success); }
+  .stat-card.accent .metric-value { color: var(--accent); }
+
+  .eff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  @media (max-width: 560px) { .eff-grid { grid-template-columns: 1fr; } }
+  .eff-toggle {
+    display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer;
+    background: var(--surface-1); border-radius: var(--radius); padding: 10px 12px;
+    border: 1px solid transparent; transition: border-color 0.15s;
+  }
+  .eff-toggle:hover { border-color: var(--border-strong); }
+
+  .report-header { margin-bottom: 28px; }
+  .report-header h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.015em; margin: 0 0 8px; }
+  .report-header p { font-size: 14px; color: var(--text-secondary); line-height: 1.65; margin: 0; }
+  .report-body { font-size: 14.5px; line-height: 1.75; color: var(--text-primary); }
+  .report-body h3 {
+    font-size: 15.5px; font-weight: 600; margin: 30px 0 10px; letter-spacing: -0.005em;
+    padding-top: 4px; border-top: 1px solid var(--border);
+  }
+  .report-body h3:first-child { border-top: none; margin-top: 0; }
+  .report-body p { margin: 0 0 12px; color: var(--text-primary); }
+  .report-body ul { margin: 0 0 12px; padding-left: 20px; }
+  .report-body li { margin-bottom: 6px; color: var(--text-primary); }
+  .report-body li::marker { color: var(--text-muted); }
+  .report-body strong { font-weight: 600; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-title">
+    <strong>Bhāratīya-40B</strong>
+    <span>Training design workbench</span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tab-console" onclick="showPage('console')">Console</button>
+    <button class="tab" id="tab-report" onclick="showPage('report')">Full report</button>
+  </div>
+</div>
+
+<div class="page" id="page-console">
+  <h2 class="sr-only">Interactive console to tune Bhāratīya-40B training parameters — token budget, data mix, tokenizer vocabulary, compute ladder, and efficiency stack — with live-recalculated impact</h2>
+  <div class="intro">
+    <h1>Tuning console</h1>
+    <p>Drag any control to see the approximate impact on token budget, tokenizer efficiency, and training cost, live. Switch to <strong>Full report</strong> above for the complete written specification.</p>
+  </div>
+
+  <div class="metrics" id="metric-row"></div>
+
+  <div class="section">
+    <div class="section-head"><h3>Token budget</h3></div>
+    <p class="hint">Total pretraining tokens, in trillions.</p>
+    <div class="row">
+      <label class="label-col" style="min-width:110px">Total tokens (T)</label>
+      <input type="range" min="10" max="30" step="0.5" value="18" id="totalTokens">
+      <span class="value-badge" id="totalTokens-out">18T</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Pretraining data mix</h3></div>
+    <p class="hint">Adjust share per bucket. Total should read 100%.</p>
+    <div id="mix-sliders"></div>
+    <div class="footer-row">
+      <span style="font-size:13px;color:var(--text-muted)">Allocated</span>
+      <span id="mix-total" class="total-pill"></span>
+      <button onclick="normalizeMix()" style="margin-left:auto">Normalize to 100%</button>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="mixChart" role="img" aria-label="Bar chart of pretraining data mix by token share">Data mix distribution across English, code, math, Indic tiers, India-context, agentic, and world languages.</canvas>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Tokenizer vocabulary</h3></div>
+    <p class="hint">Tokens per segment. Fertility is tokens needed per word — lower is more efficient.</p>
+    <div id="vocab-sliders"></div>
+    <div class="grid-2">
+      <div class="stat-card neutral">
+        <p class="metric-label">Total vocabulary</p>
+        <p class="metric-value" id="vocab-total" style="font-size:18px"></p>
+      </div>
+      <div class="stat-card neutral">
+        <p class="metric-label">Weighted avg fertility</p>
+        <p class="metric-value" id="vocab-fert" style="font-size:18px"></p>
+      </div>
+    </div>
+    <div class="chart-wrap short">
+      <canvas id="vocabChart" role="img" aria-label="Bar chart of tokenizer vocabulary allocation by segment">Vocabulary distribution across English/code, Tier-1 Indic, Tier-2 Indic, romanized, rest-of-world, and agentic tokens.</canvas>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Compute ladder</h3></div>
+    <p class="hint">S0–S3 compute share (%). S4 auto-fills the remainder.</p>
+    <div id="ladder-sliders"></div>
+    <div class="callout" id="ladder-out"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h3>Training efficiency stack</h3></div>
+    <p class="hint">Toggle techniques to see combined impact on throughput and memory.</p>
+    <div class="eff-grid" id="eff-toggles"></div>
+    <div class="grid-3">
+      <div class="stat-card success">
+        <p class="metric-label">Throughput</p>
+        <p class="metric-value" style="font-size:18px" id="eff-throughput"></p>
+      </div>
+      <div class="stat-card accent">
+        <p class="metric-label">Training memory</p>
+        <p class="metric-value" style="font-size:18px" id="eff-memory"></p>
+      </div>
+      <div class="stat-card neutral">
+        <p class="metric-label">S4 GPU-days (approx)</p>
+        <p class="metric-value" style="font-size:18px" id="eff-days"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page hidden" id="page-report">
+  <div class="report-header">
+    <h1>Bhāratīya-40B — final training specification</h1>
+    <p>40B-parameter dense transformer, Gemma-4-31B-class capability (MMLU-Pro ≥85, AIME ≥89, LiveCodeBench v6 ≥80, τ2-bench ≥86), with a decisive lead on MILU / IndicGenBench / BharatBench and India-first framing engineered into the data and training pipeline rather than left to emerge from scale.</p>
+  </div>
+
+  <div class="report-body">
+    <h3>1. Method</h3>
+    <p>Every data, precision, and memory decision is resolved by ranked ablation on the proxy stages (S0–S2) before being locked for the full run (S3–S4) — no trillion-token decision is made on intuition.</p>
+    <ul>
+      <li>S0 (300M, 0.05% compute): tokenizer lock, extraction method, dedup scope, FP8 vs BF16, architecture (GQA)</li>
+      <li>S1 (1B, 1%): mixture weights (DoReMi), μP hyperparameters, synthetic:real ratio, optimizer precision</li>
+      <li>S2 (4B, 4%): scaling-law fit, always-on channel size, mining-loop yield, sharding/checkpointing config</li>
+      <li>S3 (8B, 15%): full recipe at production quality; shipped; teacher model for S4 SFT; FP8+QAT dry run</li>
+      <li>S4 (40B, ~80%): growth-init from S3, final anneal, RL</li>
+    </ul>
+    <p>S4 is growth-initialized from S3 (function-preserving depth/width growth operators, μP-transferred hyperparameters) — not trained from random init.</p>
+
+    <h3>2. Token budget and data mix</h3>
+    <p>Total: 18T tokens (450x params). Repetition capped at ≤4 epochs on Tier-1 Indic / verified / math-code data, hard stop at 16 epochs anywhere.</p>
+    <ul>
+      <li>English/global web (filtered): 28% — 5.04T</li>
+      <li>Code (repos, docs, tests, PR traces): 20% — 3.60T</li>
+      <li>Math/STEM (textbooks + synthetic reasoning): 10% — 1.80T</li>
+      <li>Tier-1 Indic (11 languages): 18% — 3.24T</li>
+      <li>Tier-2/3 Indic + classical (Sanskrit etc.): 6% — 1.08T</li>
+      <li>India-context English (law, policy, NCERT, IndiaStack docs): 7% — 1.26T</li>
+      <li>Agentic/tool traces (API, JSON, CLI, browser): 5% — 0.90T</li>
+      <li>Rest-of-world multilingual: 6% — 1.08T</li>
+    </ul>
+    <p>10% of every batch is reserved for Tier-1/2 Indic and India-context data independent of the quality selector (the "always-on channel") — English-tuned selectors are proven to delete Indic-script content faster than English content at matched thresholds, so this floor cannot be left to the scorer. A 2% reserve (~360B tokens) is held back from all pools and deployed only during the final learning-rate cooldown, weighted toward India-context, Tier-2 Indic, math, and code.</p>
+
+    <h3>3. Tokenizer — vocabulary 204,800</h3>
+    <ul>
+      <li>English + code + symbols/API schemas: 65,536 tokens, fertility 1.3</li>
+      <li>Tier-1 Indic (Hi, Bn, Mr, Te, Ta, Gu, Ur, Kn, Or, Ml, Pa): 76,800 tokens, fertility 1.6</li>
+      <li>Tier-2 Indic + classical (Sanskrit, Assamese, Nepali, Sindhi, etc.): 24,576 tokens, fertility 2.4</li>
+      <li>Romanized/code-switched (Hinglish etc.): 10,240 tokens, fertility 1.8</li>
+      <li>Rest-of-world multilingual: 17,408 tokens, fertility 3.2</li>
+      <li>Agentic/tool tokens + reserved growth: 10,240 tokens</li>
+    </ul>
+    <p>Construction: Brahmic-aware, multi-word/SuperBPE-style with per-language pretokenization, not shared BPE. Locked at S0 via fertility ablation before the S1 mixture search begins, since a post-hoc change would invalidate every downstream decision.</p>
+
+    <h3>4. Data engineering safeguards</h3>
+    <ul>
+      <li>Mining loop (DeepSeekMath pattern): trusted seed to classifier to mine web to retrain, run independently per Tier-2/3 language to grow corpora that don't exist at scale</li>
+      <li>Verified-vs-synthetic reporting mandatory per language; capacity planning uses verified-only token counts, not gross MT-inflated totals</li>
+      <li>Deduplication scope (per-snapshot vs. global) ablated at S0/S2, not assumed — global dedup risks discarding higher-quality older-crawl material</li>
+      <li>Provenance (source, transformation, licence) tagged at ingestion; one unknown-provenance source invalidates the mixture for open release</li>
+      <li>Decontamination — exact, fuzzy, and semantic matching against MILU, IndicGenBench, BharatBench, LiveCodeBench, AIME, SWE-bench — enforced at every ladder stage</li>
+    </ul>
+
+    <h3>5. Post-training</h3>
+    <ul>
+      <li><strong>SFT:</strong> India-domain instruction data (legal, tax, agriculture, health, IndiaStack agentic workflows), code-switched text retained deliberately, repo-level coding tasks</li>
+      <li><strong>RL:</strong> execution-verified reward for code/math (RLVR); preference data collected from annotators across Indian regions, languages, and income strata; reward model trained natively in Indic languages, not on translated-English preferences</li>
+    </ul>
+
+    <h3>6. Training efficiency stack</h3>
+    <p>These compound to fit the 18T-token, 204,800-vocab S4 run inside the ladder's 80% compute budget — direct enablers of Section 2's numbers, not independent optimizations.</p>
+    <ul>
+      <li>FP8 mixed precision (S3–S4): ~40–50% throughput gain, ~30–40% memory reduction</li>
+      <li>Quantization-Aware Training (final 2% anneal window): robust to post-training INT4/INT8 serving without a separate recovery pass</li>
+      <li>QAT-distillation of S3 (8B) into an INT4 edge variant (post-S3): bandwidth/cost-constrained deployment for the Indian market</li>
+      <li>ZeRO-3 / FSDP (S3–S4): trains 40B on materially fewer GPUs; compounds with FP8</li>
+      <li>Selective activation checkpointing (S3–S4): most of the memory saving of full checkpointing at ~10–15% compute overhead vs. ~30%</li>
+      <li>Flash Attention (all stages): O(n²)→O(n) activation memory; required for the context-extension curriculum</li>
+      <li>Grouped Query Attention (architecture, locked at S0): shrinks KV-cache memory — not retrofittable</li>
+      <li>8-bit/paged optimizer states (S1–S4): 2–4x optimizer-state memory reduction, stacks with FP8</li>
+      <li>Sequence/context parallelism (long-context extension phase only): splits activation memory for the 128K→256K extension</li>
+      <li>ZeRO-Infinity/CPU-NVMe offload (S0–S2 only): runs small-scale ablations without competing for S4 cluster budget</li>
+    </ul>
+    <p>Quantization robustness is gated per language tier, not on aggregate perplexity — low-frequency Tier-2/3 Indic tokens degrade first under INT4, so the QAT anneal slice oversamples Tier-2 Indic and code-switched text.</p>
+
+    <h3>7. Evaluation</h3>
+    <ul>
+      <li>Global: MMLU-Pro, AIME, LiveCodeBench v6, GPQA, τ2-bench, SWE-bench Verified</li>
+      <li>Indic: MILU, IndicGenBench, BharatBench, ParamBench, per-language fertility and NSL</li>
+      <li>Custom: IndiaStack agentic tasks (UPI, GST, DigiLocker, IRCTC-style flows); India-first framing evaluation with evenhandedness checks</li>
+      <li>All benchmarks tracked from S0 onward, so a regression is caught at 1B-scale cost rather than 40B-scale cost</li>
+    </ul>
+
+    <h3>8. Differentiation from a Gemma-4-style breadth run</h3>
+    <ul>
+      <li>Active correction (always-on channel, per-language mining loops) replaces passive dilution across 140+ languages</li>
+      <li>Verified-token honesty drives capacity planning instead of gross multilingual totals</li>
+      <li>The ladder is a decision mechanism, not just a cost-saving measure: growth-init compounds compute savings with India-specific tuning in one pipeline</li>
+      <li>The anneal reserve is the concentrated, deliberate lever for India-first alignment, rather than an incidental outcome of broad pretraining</li>
+    </ul>
+
+    <h3>Conclusion</h3>
+    <p>Every major number in this specification — 40B parameters, 18T tokens, 204,800-token vocabulary, the eight-way data mix, and the five-stage ladder — is fixed and ablation-gated rather than provisional. The efficiency stack is what makes the token and vocabulary budget achievable within the stated compute share, and the always-on channel plus anneal reserve are the specific mechanisms that make India-first a trained property of the model rather than a byproduct of scale.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function showPage(name){
+  document.getElementById('page-console').classList.toggle('hidden', name!=='console');
+  document.getElementById('page-report').classList.toggle('hidden', name!=='report');
+  document.getElementById('tab-console').classList.toggle('active', name==='console');
+  document.getElementById('tab-report').classList.toggle('active', name==='report');
+  window.scrollTo(0,0);
+}
+
+const forest = ['#2a78d6','#008300','#e87ba4','#eda100','#1baf7a','#eb6834','#4a3aa7','#e34948'];
+
+const mix = [
+  {label:'English/global web', pct:28},
+  {label:'Code', pct:20},
+  {label:'Math/STEM', pct:10},
+  {label:'Tier-1 Indic', pct:18},
+  {label:'Tier-2/3 Indic+classical', pct:6},
+  {label:'India-context English', pct:7},
+  {label:'Agentic/tool traces', pct:5},
+  {label:'Rest-of-world multilingual', pct:6},
+];
+
+const vocab = [
+  {label:'English+code+symbols', tokens:65536, fert:1.3, max:120000},
+  {label:'Tier-1 Indic (11 langs)', tokens:76800, fert:1.6, max:120000},
+  {label:'Tier-2 Indic+classical', tokens:24576, fert:2.4, max:60000},
+  {label:'Romanized/code-switched', tokens:10240, fert:1.8, max:30000},
+  {label:'Rest-of-world', tokens:17408, fert:3.2, max:40000},
+  {label:'Agentic/tool+reserved', tokens:10240, fert:0, max:30000},
+];
+
+const ladder = [
+  {label:'S0 (300M)', pct:0.05, min:0.01, max:0.5, step:0.01},
+  {label:'S1 (1B)', pct:1, min:0.2, max:5, step:0.1},
+  {label:'S2 (4B)', pct:4, min:1, max:10, step:0.5},
+  {label:'S3 (8B)', pct:15, min:5, max:25, step:1},
+];
+
+const effTech = [
+  {label:'FP8 mixed precision', throughput:1.45, memory:0.65, on:true},
+  {label:'ZeRO-3 / FSDP', throughput:1, memory:0.55, on:true},
+  {label:'Selective checkpointing', throughput:0.88, memory:0.60, on:true},
+  {label:'Flash Attention', throughput:1.15, memory:0.70, on:true},
+  {label:'8-bit optimizer states', throughput:1, memory:0.35, on:true},
+  {label:'QAT (anneal window)', throughput:0.99, memory:1, on:false},
+];
+
+function fmtT(n){ return n.toFixed(2).replace(/\.00$/,'').replace(/(\.\d)0$/,'$1')+'T'; }
+function fmtTok(n){ return Math.round(n).toLocaleString(); }
+
+function buildMetrics(){
+  const totalTokens = parseFloat(document.getElementById('totalTokens').value);
+  const vocabTotal = vocab.reduce((s,v)=>s+v.tokens,0);
+  document.getElementById('metric-row').innerHTML = `
+    <div class="metric"><p class="metric-label">Model size</p><p class="metric-value">40B</p></div>
+    <div class="metric"><p class="metric-label">Tokens : params</p><p class="metric-value">${Math.round(totalTokens*1000/40)}x</p></div>
+    <div class="metric"><p class="metric-label">Vocabulary</p><p class="metric-value">${(vocabTotal/1000).toFixed(0)}K</p></div>
+    <div class="metric"><p class="metric-label">Ladder stages</p><p class="metric-value">5</p></div>`;
+}
+
+function buildMixSliders(){
+  const c = document.getElementById('mix-sliders');
+  c.innerHTML = mix.map((m,i)=>`
+    <div class="row">
+      <span class="dot" style="background:${forest[i]}"></span>
+      <label class="label-col">${m.label}</label>
+      <input type="range" min="0" max="40" step="0.5" value="${m.pct}" oninput="mix[${i}].pct=parseFloat(this.value);render()">
+      <span class="value-badge">${m.pct}% · ${fmtT(0)}</span>
+    </div>`).join('');
+}
+
+function buildVocabSliders(){
+  const c = document.getElementById('vocab-sliders');
+  c.innerHTML = vocab.map((v,i)=>`
+    <div class="row">
+      <span class="dot" style="background:${forest[i]}"></span>
+      <label class="label-col">${v.label}</label>
+      <input type="range" min="0" max="${v.max}" step="512" value="${v.tokens}" oninput="vocab[${i}].tokens=parseInt(this.value);render()">
+      <span class="value-badge">${fmtTok(v.tokens)}</span>
+    </div>`).join('');
+}
+
+function buildLadderSliders(){
+  const c = document.getElementById('ladder-sliders');
+  c.innerHTML = ladder.map((l,i)=>`
+    <div class="row">
+      <label class="label-col" style="min-width:110px">${l.label}</label>
+      <input type="range" min="${l.min}" max="${l.max}" step="${l.step}" value="${l.pct}" oninput="ladder[${i}].pct=parseFloat(this.value);render()">
+      <span class="value-badge" style="min-width:50px">${l.pct}%</span>
+    </div>`).join('');
+}
+
+function buildEffToggles(){
+  const c = document.getElementById('eff-toggles');
+  c.innerHTML = effTech.map((t,i)=>`
+    <label class="eff-toggle">
+      <input type="checkbox" ${t.on?'checked':''} onchange="effTech[${i}].on=this.checked;render()">
+      ${t.label}
+    </label>`).join('');
+}
+
+let mixChart, vocabChart;
+function render(){
+  const totalTokens = parseFloat(document.getElementById('totalTokens').value);
+  document.getElementById('totalTokens-out').textContent = fmtT(totalTokens);
+
+  document.querySelectorAll('#mix-sliders .row').forEach((row,i)=>{
+    row.querySelector('.value-badge').textContent = `${mix[i].pct}% · ${fmtT(totalTokens*mix[i].pct/100)}`;
+  });
+  const mixSum = mix.reduce((s,m)=>s+m.pct,0);
+  const mixTotalEl = document.getElementById('mix-total');
+  mixTotalEl.textContent = mixSum.toFixed(1)+'%';
+  mixTotalEl.style.color = Math.abs(mixSum-100)<0.5 ? 'var(--success)' : 'var(--danger)';
+
+  document.querySelectorAll('#vocab-sliders .row').forEach((row,i)=>{
+    row.querySelector('.value-badge').textContent = fmtTok(vocab[i].tokens);
+  });
+  const vocabTotal = vocab.reduce((s,v)=>s+v.tokens,0);
+  document.getElementById('vocab-total').textContent = vocabTotal.toLocaleString();
+  const weightedFert = vocab.filter(v=>v.fert>0).reduce((s,v)=>s+v.tokens*v.fert,0) / vocab.filter(v=>v.fert>0).reduce((s,v)=>s+v.tokens,0);
+  document.getElementById('vocab-fert').textContent = weightedFert.toFixed(2)+' tok/word';
+
+  document.querySelectorAll('#ladder-sliders .row').forEach((row,i)=>{
+    row.querySelector('.value-badge').textContent = ladder[i].pct+'%';
+  });
+  const s4 = 100 - ladder.reduce((s,l)=>s+l.pct,0);
+  const ladderOut = document.getElementById('ladder-out');
+  ladderOut.innerHTML = `S4 (40B) receives the remainder: <strong style="margin-left:4px">${s4.toFixed(1)}%</strong>`;
+  ladderOut.style.color = s4>0 ? 'var(--text-primary)' : 'var(--danger)';
+
+  let thr=1, mem=1;
+  effTech.forEach(t=>{ if(t.on){ thr*=t.throughput; mem*=t.memory; } });
+  document.getElementById('eff-throughput').textContent = thr.toFixed(2)+'x baseline';
+  document.getElementById('eff-memory').textContent = Math.round(mem*100)+'% of baseline';
+  const baselineDays = 4200;
+  document.getElementById('eff-days').textContent = Math.round(baselineDays/thr).toLocaleString();
+
+  buildMetrics();
+
+  const mixTokens = mix.map(m=>+(totalTokens*m.pct/100).toFixed(2));
+  const isDark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(22,22,15,0.08)';
+  const tickColor = isDark ? '#b7b6ad' : '#57564f';
+
+  if(!mixChart){
+    mixChart = new Chart(document.getElementById('mixChart'), {
+      type:'bar',
+      data:{labels:mix.map(m=>m.label), datasets:[{data:mixTokens, backgroundColor:forest, borderRadius:4}]},
+      options:{indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}, tooltip:{callbacks:{label:(c)=>c.parsed.x+'T tokens'}}},
+        scales:{
+          x:{title:{display:true,text:'Tokens (T)', color:tickColor}, ticks:{color:tickColor}, grid:{color:gridColor}},
+          y:{ticks:{color:tickColor}, grid:{display:false}}
+        }}
+    });
+  } else { mixChart.data.datasets[0].data = mixTokens; mixChart.update(); }
+
+  const vocabTokens = vocab.map(v=>v.tokens);
+  if(!vocabChart){
+    vocabChart = new Chart(document.getElementById('vocabChart'), {
+      type:'bar',
+      data:{labels:vocab.map(v=>v.label), datasets:[{data:vocabTokens, backgroundColor:forest, borderRadius:4}]},
+      options:{indexAxis:'y', responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false}, tooltip:{callbacks:{label:(c)=>c.parsed.x.toLocaleString()+' tokens'}}},
+        scales:{
+          x:{title:{display:true,text:'Vocabulary tokens', color:tickColor}, ticks:{color:tickColor}, grid:{color:gridColor}},
+          y:{ticks:{color:tickColor}, grid:{display:false}}
+        }}
+    });
+  } else { vocabChart.data.datasets[0].data = vocabTokens; vocabChart.update(); }
+}
+
+function normalizeMix(){
+  const sum = mix.reduce((s,m)=>s+m.pct,0);
+  if(sum>0){ mix.forEach(m=>m.pct=+(m.pct*100/sum).toFixed(1)); }
+  buildMixSliders();
+  render();
+}
+
+document.getElementById('totalTokens').addEventListener('input', render);
+buildMixSliders();
+buildVocabSliders();
+buildLadderSliders();
+buildEffToggles();
+render();
+</script>
+</body>
+</html>
