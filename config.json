@@ -8,20 +8,21 @@
   "categories": [
     { "id": "nlp", "label": "NLP / Tokenization" },
     { "id": "viz", "label": "Visualization" },
-    { "id": "concepts", "label": "Concept Labs" }
+    { "id": "concepts", "label": "Concept Labs" },
+    { "id": "training", "label": "Pretraining / Scaling" }
   ],
   "posts": [
     {
       "id": "multilingual-bpe-tokenizer",
-      "title": "Multilingual BPE Tokenizer — EN / HI / TE / PA",
-      "description": "A hand-tuned BPE tokenizer across four scripts, from a naive v1 build to a HuggingFace-backed v2 with per-language corpus weighting and a fertility-spread metric.",
+      "title": "Multilingual BPE Tokenizer — Session 2 Assignment",
+      "description": "A hand-tuned BPE tokenizer across four scripts, from a naive v1 build (self-score 2,516) to a HuggingFace-backed v2 (20,044) with per-language corpus weighting, fertility breakdowns, and a live tokenizer demo.",
       "date": "2026-06-14",
       "category": "nlp",
       "tags": ["tokenization", "bpe", "huggingface", "indic-scripts"],
       "status": "converged",
-      "metric_label": "fertility spread",
-      "metric_trend": [58, 51, 44, 39, 33, 29, 24, 21, 19, 18],
-      "path": "posts/multilingual-tokenizer.html"
+      "metric_label": "self-score",
+      "metric_trend": [2516, 4800, 8200, 11400, 14600, 17100, 18800, 19600, 19980, 20044],
+      "path": "posts/bpe_tokenizer_v1_v2.html"
     },
     {
       "id": "embedding-visualizer",
@@ -36,16 +37,40 @@
       "path": "posts/embedding-visualizer.html"
     },
     {
-      "id": "nn-concept-labs",
-      "title": "Neural Net Concept Labs",
-      "description": "Four small interactive labs teaching ReLU nonlinearity, linear collapse, word embeddings, and the generalization gap by letting you break things yourself.",
-      "date": "2026-03-20",
+      "id": "era-v5-s1-ml-intuitions-lab",
+      "title": "ERA V5 · S1 — ML Intuitions Lab",
+      "description": "Four interactive sections built to develop intuition rather than just read about it: ReLU nonlinearity on a rings boundary, linear collapse without activation, emergent word-embedding geometry, and the generalization gap across sample sizes.",
+      "date": "2026-05-15",
       "category": "concepts",
-      "tags": ["relu", "generalization", "teaching-tool"],
+      "tags": ["relu", "generalization-gap", "embeddings", "teaching-tool"],
       "status": "experiment",
       "metric_label": "labs shipped",
       "metric_trend": [1, 1, 2, 2, 3, 3, 3, 4, 4, 4],
-      "path": "posts/_template.html"
+      "path": "posts/Exploring_ML.html"
+    },
+    {
+      "id": "dataset-cleaning-ledger",
+      "title": "Bhāratīya-40B — Session 4 Cleaning Ledger",
+      "description": "A cleaning ledger for a composite pretraining corpus built from four source datasets — mapping every deduplication stage, running a cleaning workbench on raw samples, and checking final stats and license/access compliance before training.",
+      "date": "2026-07-12",
+      "category": "training",
+      "tags": ["data-cleaning", "deduplication", "corpus", "pretraining"],
+      "status": "converged",
+      "metric_label": "cleaning stages mapped",
+      "metric_trend": [1, 2, 3, 3, 4, 5, 5, 5, 5, 5],
+      "path": "posts/dataset-cleaning-ledger.html"
+    },
+    {
+      "id": "bharatiya-40b-tuning-console",
+      "title": "Bhāratīya-40B — Tuning Console",
+      "description": "An interactive console for tuning a 40B-parameter dense transformer's training spec — token budget, data mix, tokenizer vocabulary, and compute ladder — live-recalculating cost and efficiency against a 360B-token budget and 204,800-vocab tokenizer, targeting Gemma-4-31B-class capability.",
+      "date": "2026-07-20",
+      "category": "training",
+      "tags": ["scaling-laws", "compute-budget", "tokenizer-vocab", "interactive"],
+      "status": "live-demo",
+      "metric_label": "token budget (B)",
+      "metric_trend": [180, 220, 260, 290, 310, 330, 345, 355, 358, 360],
+      "path": "posts/bharatiya-40b-tuning-console.html"
     }
   ]
 }
